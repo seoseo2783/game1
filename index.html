@@ -981,12 +981,12 @@ window.addEventListener('DOMContentLoaded', () => {
   const greenStart = mat(0x00ff88, 0x00cc66, 1.1);
   const pinkHeart = mat(0xff2a6d, 0xff0055, 1.2);
 
-  // 300종 드론 스킨 데이터 (등급별로 고유한 외형 타입 16종, 파츠 구성, 크기 배율 0.85x~1.60x 부여)
+  // 300종 드론 스킨 데이터 (300종 각각 고유한 외형 수치·파츠·크기 배율 0.84x~1.62x 부여)
   const DRONE_SKINS = (function build300Skins() {
     const skins = [
       {
         num: 1, id: 'skin_1', name: '네온 사이버', rarity: 'BASIC', rarityLabel: '기본', weight: 0,
-        chassis: 'QUAD_STANDARD', chassisLabel: '표준 쿼드', scale: 1.0,
+        chassis: 'QUAD_STANDARD', chassisLabel: '4R·표준 쿼드', scale: 1.0,
         swatch: 'linear-gradient(135deg, #25dfff, #182a4d)',
         body: 0x182a4d, bodyEmissive: 0x07152d, accent: 0x25dfff, accentEmissive: 0x00bfff, cockpit: 0x54eaff, glow: 0x00cfff, rainbow: false
       }
@@ -999,12 +999,10 @@ window.addEventListener('DOMContentLoaded', () => {
     };
     const hexStr = hex => '#' + hex.toString(16).padStart(6, '0');
 
-    // 300종 각각 고유한 기체 외형(동체·날개·로터·특수파츠·비율)을 생성하는 프로시저럴 설계기
     const BODY_SHAPES = ['스텔스 박스', '육각 코어', '팔각 터빈', '유선형 스피어', '삼각 다트', '크리스탈 결정', '실린더 포드', '다이아몬드', '중장갑 헐', '슬림 캡슐'];
     const WING_SHAPES = ['전진익', '후퇴익', '쌍동 붐', '델타 윙', '트라이던트', 'X-크로스', '피닉스 광익', '역갈매기익', '링 슈라우드', '블레이드 핀', '쿼드 암', '더블 덱'];
 
     function makeUniqueDesign(num, rarity, minScale, maxScale) {
-      // 번호 기반 결정론적 해시(항상 일관되면서 300종 모두 다른 조합 보장)
       const h1 = (num * 73 + 19) % 1000;
       const h2 = (num * 137 + 41) % 1000;
       const h3 = (num * 251 + 83) % 1000;
@@ -1181,7 +1179,36 @@ window.addEventListener('DOMContentLoaded', () => {
 
     return skins;
   })();
-// ... existing code ... -->
+
+  // 드론 전용 동적 머티리얼 및 그룹 초기화
+  const droneBodyMat = mat(0x182a4d, 0x07152d, 0.35);
+  const droneAccentMat = mat(0x25dfff, 0x00bfff, 1.1);
+  const droneGoldTrimMat = mat(0xffd700, 0xff9900, 0.95);
+  const droneCockpitMat = new THREE.MeshStandardMaterial({
+    color: 0x54eaff, metalness: 0.3, roughness: 0.12, transparent: true, opacity: 0.85
+  });
+
+  const drone = new THREE.Group();
+  scene.add(drone);
+  const glow = new THREE.PointLight(0x00cfff, 4, 8);
+  glow.position.set(0, -0.3, 0.2);
+  drone.add(glow);
+
+  let rotors = [];
+  let specialRings = [];
+  let activeSkinObj = DRONE_SKINS[0];
+
+  function addRotorUnit(parent, x, y, z, bladeLen = 0.72) {
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.13, 12), white);
+    hub.position.set(x, y, z);
+    parent.add(hub);
+
+    const prop = new THREE.Mesh(new THREE.BoxGeometry(bladeLen, 0.025, 0.09), droneAccentMat);
+    prop.position.set(x, y + 0.09, z);
+    parent.add(prop);
+    rotors.push(prop);
+  }
+
   function rebuildDroneMesh(skin) {
     for (let i = drone.children.length - 1; i >= 0; i--) {
       const child = drone.children[i];
@@ -1195,7 +1222,6 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const d = skin.design;
     if (!d) {
-      // 기본 1번 드론
       const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.34, 0.72), droneBodyMat);
       meshRoot.add(bodyMesh);
       const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), droneCockpitMat);
@@ -1243,7 +1269,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     meshRoot.add(hull);
 
-    // 콕핏 캐노피 (동체 비율에 맞춘 투명 돔)
+    // 콕핏 캐노피
     const canopy = new THREE.Mesh(new THREE.SphereGeometry(d.bodyWidth * 0.34, 18, 14), droneCockpitMat);
     canopy.position.set(0, d.bodyHeight * 0.55, -d.bodyLength * 0.12);
     canopy.scale.set(0.95, 0.55, 1.25);
@@ -1292,7 +1318,6 @@ window.addEventListener('DOMContentLoaded', () => {
       trim.rotation.z = s * d.wingTilt;
       meshRoot.add(trim);
 
-      // 복합익 (쌍동 붐, X-크로스, 피닉스 광익, 더블 덱 등)
       if (d.wingType % 3 === 0) {
         const subWing = new THREE.Mesh(new THREE.BoxGeometry(wSpan * 0.78, 0.05, 0.2), droneGoldTrimMat);
         subWing.position.set(s * (d.bodyWidth * 0.3 + wSpan * 0.35), -0.09, 0.25);
@@ -1477,8 +1502,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const keys = {};
   const $ = id => document.getElementById(id);
 
-  // 현재 활성 플레이어 데이터 (기본: 비로그인 게스트 -> 새로고침 시 초기화됨)
-  let currentUser = null; // null이면 게스트 모드, 문자열이면 로그인된 닉네임
+  let currentUser = null;
   let best = 0;
   let coins = 0;
   let unlockedSkins = ['skin_1'];
@@ -1526,7 +1550,6 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 로그인된 경우에만 계정 DB에 영구 저장 (비로그인 상태면 저장하지 않아 새로고침 시 초기화됨)
   function saveUserData() {
     if (!currentUser) return;
     const db = getAccountsDB();
@@ -1549,7 +1572,6 @@ window.addEventListener('DOMContentLoaded', () => {
     syncUIWithPlayerData();
   }
 
-  // 초기 실행 시 항상 비로그인 게스트 상태로 시작 (로그인 버튼으로 로그인 시 저장 데이터 로드)
   resetToGuestData();
 
   function addCoins(amount) {
@@ -1634,7 +1656,6 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const db = getAccountsDB();
     if (db[nick]) {
-      // 기존 계정 로그인
       if (db[nick].password !== pass) {
         $('authErrorMsg').textContent = '❌ 비밀번호가 일치하지 않습니다.';
         return;
@@ -1650,7 +1671,6 @@ window.addEventListener('DOMContentLoaded', () => {
       showBanner(`👋 ${nick}님 환영합니다! 데이터 로드 완료`, '#00ff88');
       closeAuthModal();
     } else {
-      // 신규 계정 생성 (현재 게스트로 플레이 중이던 코인/스킨이 있다면 그대로 계정에 승계 저장)
       currentUser = nick;
       db[nick] = {
         password: pass,
@@ -2068,7 +2088,6 @@ window.addEventListener('DOMContentLoaded', () => {
     return pool[pool.length - 1];
   }
 
-  // 화려한 가챠 소환 연출 실행 함수
   function playSummonAnimation(results, isTenPull, onComplete) {
     clearInterval(summonTimer);
     summonFinishCallback = onComplete;
@@ -2442,7 +2461,6 @@ window.addEventListener('DOMContentLoaded', () => {
   $('start').onclick = startNewGame;
 
   window.addEventListener('keydown', e => {
-    // 로그인 입력창에 타이핑 중일 때는 단축키 무시
     if (document.activeElement && (document.activeElement.tagName === 'INPUT')) {
       return;
     }
