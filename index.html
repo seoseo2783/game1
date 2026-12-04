@@ -114,7 +114,7 @@
 
   /* 가챠 & 스킨 격납고 모달 스타일 */
   .gacha-modal {
-    width: min(95%, 680px);
+    width: min(95%, 700px);
     max-height: 88vh;
     display: flex;
     flex-direction: column;
@@ -150,7 +150,7 @@
   }
   .skin-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
     gap: 9px;
     margin: 6px 0 12px;
     overflow-y: auto;
@@ -174,7 +174,7 @@
     box-shadow: 0 0 15px #00ff8844;
   }
   .skin-card.locked {
-    opacity: 0.42;
+    opacity: 0.45;
     cursor: not-allowed;
   }
   .skin-num {
@@ -185,9 +185,17 @@
     color: #7b9ac7;
     font-weight: 700;
   }
+  .skin-scale {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-size: 10px;
+    color: #71edff;
+    font-weight: 700;
+  }
   .skin-swatch {
     width: 34px; height: 34px; border-radius: 50%;
-    margin: 4px auto 7px; border: 2px solid #ffffff55;
+    margin: 6px auto 6px; border: 2px solid #ffffff55;
   }
   .skin-rarity {
     font-size: 10px; font-weight: 800; letter-spacing: 0.5px;
@@ -315,7 +323,7 @@
   <!-- 메인 / 스테이지 클리어 / 게임 오버 모달 -->
   <div id="message" class="modal">
     <h1>DRONE RUN</h1>
-    <p>네온 협곡을 질주하며 <b>목표 링 개수</b>를 채우고 도착 게이트를 통과하세요!<br>코인을 모아 <b>100종의 드론 스킨</b>을 수집해 보세요.</p>
+    <p>네온 협곡을 질주하며 <b>목표 링 개수</b>를 채우고 도착 게이트를 통과하세요!<br>코인을 모아 <b>서로 다른 외형과 크기의 100종 드론</b>을 수집해 보세요.</p>
     <p style="background:#0d1d40; padding:12px; border-radius:12px; font-size:13px;">
       <b>조작법</b><br>
       ← → / A, D : 좌우 이동 &nbsp;|&nbsp; ↑ ↓ / W, S : 고도 조절<br>
@@ -335,7 +343,7 @@
       보유 코인: <b id="gachaCoinsDisplay" style="color:#ffd700; font-size:15px;">🪙 0</b>
       &nbsp;|&nbsp; 수집 현황: <b id="collectionCountDisplay" style="color:#00ff88;">1 / 100종</b>
     </p>
-    <div class="gacha-result-box" id="gachaResultMsg">코인을 사용해 100종의 드론 스킨을 수집하세요! (중복 시 15코인 환급)</div>
+    <div class="gacha-result-box" id="gachaResultMsg">등급이 높을수록 더 화려한 날개·에너지 링과 웅장한 크기를 자랑합니다!</div>
     <div class="gacha-pull-row">
       <button id="pullGachaBtn" class="gold-btn">🎲 1회 뽑기 (🪙 30)</button>
       <button id="pullGacha10Btn" class="mythic-btn">🔥 10회 연속 뽑기 (🪙 270)</button>
@@ -389,7 +397,6 @@
 </div>
 
 <script>
-// 전역 에러 발생 시 화면이 멈추지 않고 원인을 안내하도록 안전장치 설정
 window.onerror = function(msg, url, line) {
   const toast = document.getElementById('debugToast');
   if (toast) {
@@ -410,7 +417,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ==========================================================================
-     1. 사운드 엔진 (풍성해진 16스텝 신스웨이브 BGM + 다양한 효과음)
+     1. 사운드 엔진 (16스텝 신스웨이브 BGM + 다양한 효과음)
      ========================================================================== */
   class SoundEngine {
     constructor() {
@@ -773,7 +780,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const sound = new SoundEngine();
 
   /* ==========================================================================
-     2. Three.js 씬 및 드론 스킨 100종 데이터 구성
+     2. Three.js 씬 및 100종 다채로운 3D 외형·크기 드론 스킨 빌더
      ========================================================================== */
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x050817);
@@ -808,11 +815,12 @@ window.addEventListener('DOMContentLoaded', () => {
   const greenStart = mat(0x00ff88, 0x00cc66, 1.1);
   const pinkHeart = mat(0xff2a6d, 0xff0055, 1.2);
 
-  // 100종 드론 스킨 자동 생성기 (기본 1 + 일반 44 + 희귀 30 + 전설 18 + 신화 7 = 100종)
+  // 100종 드론 스킨 데이터 (등급별로 고유한 외형 타입, 파츠 구성, 크기 배율 부여)
   const DRONE_SKINS = (function build100Skins() {
     const skins = [
       {
         num: 1, id: 'skin_1', name: '네온 사이버', rarity: 'BASIC', rarityLabel: '기본', weight: 0,
+        chassis: 'QUAD_STANDARD', chassisLabel: '표준 쿼드', scale: 1.0,
         swatch: 'linear-gradient(135deg, #25dfff, #182a4d)',
         body: 0x182a4d, bodyEmissive: 0x07152d, accent: 0x25dfff, accentEmissive: 0x00bfff, cockpit: 0x54eaff, glow: 0x00cfff, rainbow: false
       }
@@ -825,7 +833,13 @@ window.addEventListener('DOMContentLoaded', () => {
     };
     const hexStr = hex => '#' + hex.toString(16).padStart(6, '0');
 
-    // 일반 (COMMON) 44종 (#2 ~ #45)
+    // 일반 (COMMON) 44종 (#2 ~ #45) - 슬림, 델타 삼각, 쌍동 레이서, 해머헤드 등 4가지 외형 & 0.88x~1.04x 크기
+    const commonChassisPool = [
+      { type: 'MICRO_DART', label: '소형 다트기', scale: 0.88 },
+      { type: 'DELTA_STEALTH', label: '델타 스텔스', scale: 0.96 },
+      { type: 'TWIN_BOOM', label: '쌍동 레이서', scale: 1.02 },
+      { type: 'ARMORED_HEX', label: '중장갑 헥사', scale: 1.05 }
+    ];
     const commonPrefixes = [
       '스카우트', '리콘', '에메랄드', '블레이즈', '코발트', '아쿠아', '라임', '샌드', '스틸', '아이언',
       '브론즈', '실버', '민트', '코랄', '인디고', '바이올렛', '앰버', '올리브', '슬레이트', '크림슨',
@@ -839,19 +853,28 @@ window.addEventListener('DOMContentLoaded', () => {
       const bodyEm = hslToHex(hue, 0.6, 0.08);
       const accCol = hslToHex(hue, 0.9, 0.52);
       const cockCol = hslToHex((hue + 35) % 360, 0.95, 0.72);
+      const ch = commonChassisPool[i % commonChassisPool.length];
       skins.push({
         num: skins.length + 1,
         id: `skin_${skins.length + 1}`,
         name: `${commonPrefixes[i]} Mk.${(i % 5) + 1}`,
         rarity: 'COMMON',
         rarityLabel: '일반',
+        chassis: ch.type,
+        chassisLabel: ch.label,
+        scale: ch.scale,
         weight: 14,
         swatch: `linear-gradient(135deg, ${hexStr(accCol)}, ${hexStr(bodyCol)})`,
         body: bodyCol, bodyEmissive: bodyEm, accent: accCol, accentEmissive: accCol, cockpit: cockCol, glow: accCol, rainbow: false
       });
     }
 
-    // 희귀 (RARE) 30종 (#46 ~ #75)
+    // 희귀 (RARE) 30종 (#46 ~ #75) - 전진익 윙, 6로터 터빈, 터보 링 등 3가지 화려한 외형 & 1.08x~1.16x 크기
+    const rareChassisPool = [
+      { type: 'SWEPT_WING', label: '전진익 윙기', scale: 1.10 },
+      { type: 'HEXA_TURBINE', label: '6로터 터빈', scale: 1.14 },
+      { type: 'RING_THRUSTER', label: '에너지 링기', scale: 1.16 }
+    ];
     const rareNames = [
       '팬텀 스텔스', '로열 골드', '사이버 펑크', '나이트 호크', '블러드 문', '프로스트 바이트',
       '썬더 볼트', '플라즈마 윙', '쉐도우 댄서', '네온 바이퍼', '크롬 엣지', '미드나잇 블루',
@@ -866,19 +889,28 @@ window.addEventListener('DOMContentLoaded', () => {
       const bodyEm = hslToHex(hue, 0.8, 0.09);
       const accCol = hslToHex(compHue, 0.95, 0.55);
       const cockCol = hslToHex((compHue + 40) % 360, 1.0, 0.75);
+      const ch = rareChassisPool[i % rareChassisPool.length];
       skins.push({
         num: skins.length + 1,
         id: `skin_${skins.length + 1}`,
         name: rareNames[i],
         rarity: 'RARE',
         rarityLabel: '희귀',
+        chassis: ch.type,
+        chassisLabel: ch.label,
+        scale: ch.scale,
         weight: 8,
         swatch: `linear-gradient(135deg, ${hexStr(accCol)}, ${hexStr(bodyCol)})`,
         body: bodyCol, bodyEmissive: bodyEm, accent: accCol, accentEmissive: accCol, cockpit: cockCol, glow: accCol, rainbow: false
       });
     }
 
-    // 전설 (LEGENDARY) 18종 (#76 ~ #93)
+    // 전설 (LEGENDARY) 18종 (#76 ~ #93) - 피닉스 블레이드 날개, 헤일로 코어, 황실 순양함 등 3가지 대형 외형 & 1.22x~1.32x 크기
+    const legChassisPool = [
+      { type: 'PHOENIX_BLADE', label: '피닉스 날개', scale: 1.24 },
+      { type: 'HALO_VANGUARD', label: '헤일로 뱅가드', scale: 1.28 },
+      { type: 'VALKYRIE_CRUISER', label: '발키리 순양기', scale: 1.32 }
+    ];
     const legNames = [
       '갤럭시 오로라', '셀레스티얼 윙', '인페르노 로드', '아크엔젤', '데몬 슬레이어', '퀀텀 제로',
       '네뷸라 퀸', '스타더스트', '오메가 프라임', '알파 세타', '크로노스', '발키리',
@@ -891,19 +923,23 @@ window.addEventListener('DOMContentLoaded', () => {
       const bodyEm = hslToHex(hue, 0.9, 0.14);
       const accCol = hslToHex(compHue, 1.0, 0.58);
       const cockCol = 0xffffff;
+      const ch = legChassisPool[i % legChassisPool.length];
       skins.push({
         num: skins.length + 1,
         id: `skin_${skins.length + 1}`,
         name: legNames[i],
         rarity: 'LEGENDARY',
         rarityLabel: '전설',
+        chassis: ch.type,
+        chassisLabel: ch.label,
+        scale: ch.scale,
         weight: 3.5,
         swatch: `linear-gradient(135deg, ${hexStr(accCol)}, ${hexStr(bodyCol)}, #ffd700)`,
         body: bodyCol, bodyEmissive: bodyEm, accent: accCol, accentEmissive: accCol, cockpit: cockCol, glow: accCol, rainbow: false
       });
     }
 
-    // 신화 (MYTHIC) 7종 (#94 ~ #100) - 실시간 RGB 무지개 네온 발광 특수 효과
+    // 신화 (MYTHIC) 7종 (#94 ~ #100) - 초거대 다중 궤도 링 + 천사의 네온 광익 + 왕관 핀 (1.38x~1.48x 크기)
     const mythicNames = [
       '창세의 빛 제네시스', '무한차원 인피니티', '우주 지배자 코스모스',
       '초월자 트랜센던스', '시간의 신 크로노매스터', '영원의 불사조 피닉스', '절대영도 앱솔루트'
@@ -918,6 +954,9 @@ window.addEventListener('DOMContentLoaded', () => {
         name: mythicNames[i],
         rarity: 'MYTHIC',
         rarityLabel: '신화',
+        chassis: 'SERAPH_ASTRAL',
+        chassisLabel: '세라핌 신화기',
+        scale: Number((1.38 + (i % 3) * 0.05).toFixed(2)),
         weight: 1.2,
         swatch: 'linear-gradient(135deg, #ff2a6d, #ffd700, #00ff88, #00e5ff, #b84dff)',
         body: bodyCol, bodyEmissive: bodyCol, accent: accCol, accentEmissive: accCol, cockpit: 0xffffff, glow: accCol, rainbow: true
@@ -927,45 +966,379 @@ window.addEventListener('DOMContentLoaded', () => {
     return skins;
   })();
 
-  // 드론 모델 생성 및 재질 참조 저장
+  // 드론 루트 그룹 및 동적 3D 파츠 조립 시스템
   const drone = new THREE.Group();
   scene.add(drone);
+
   const droneBodyMat = mat(0x182a4d, 0x07152d, 0.35);
   const droneAccentMat = mat(0x25dfff, 0x00bfff, 1.1);
-  const droneCockpitMat = new THREE.MeshStandardMaterial({ color: 0x54eaff, metalness: 0.3, roughness: 0.12, transparent: true, opacity: 0.85 });
+  const droneCockpitMat = new THREE.MeshStandardMaterial({
+    color: 0x54eaff, metalness: 0.35, roughness: 0.1, transparent: true, opacity: 0.88
+  });
+  const droneGoldTrimMat = mat(0xffdf6b, 0xffaa00, 0.95);
 
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.34, 0.72), droneBodyMat);
-  drone.add(body);
-  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), droneCockpitMat);
-  cockpit.position.set(0, 0.22, -0.08);
-  cockpit.scale.set(1, 0.55, 1);
-  drone.add(cockpit);
-
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 5), droneAccentMat);
-  nose.rotation.x = Math.PI / 2;
-  nose.position.z = -0.55;
-  drone.add(nose);
-
-  const rotors = [];
-  for (const x of [-0.72, 0.72]) {
-    for (const z of [-0.48, 0.48]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.09, 0.12), droneBodyMat);
-      arm.position.set(x * 0.48, 0, z * 0.65);
-      drone.add(arm);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.13, 12), white);
-      hub.position.set(x, 0.08, z);
-      drone.add(hub);
-      const prop = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.025, 0.09), droneAccentMat);
-      prop.position.set(x, 0.17, z);
-      drone.add(prop);
-      rotors.push(prop);
-    }
-  }
-  const glow = new THREE.PointLight(0x00cfff, 4, 7);
+  const glow = new THREE.PointLight(0x00cfff, 4.5, 8);
   glow.position.set(0, -0.3, 0.2);
   drone.add(glow);
 
+  let rotors = [];
+  let specialRings = [];
   let activeSkinObj = DRONE_SKINS[0];
+
+  // 로터 어셈블리 추가 헬퍼 함수
+  function addRotorUnit(parent, x, y, z, bladeLen = 0.72) {
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.12, 12), white);
+    hub.position.set(x, y, z);
+    parent.add(hub);
+
+    const prop = new THREE.Mesh(new THREE.BoxGeometry(bladeLen, 0.025, 0.085), droneAccentMat);
+    prop.position.set(x, y + 0.08, z);
+    parent.add(prop);
+    rotors.push(prop);
+
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(bladeLen * 0.54, 0.022, 6, 20), droneBodyMat);
+    guard.rotation.x = Math.PI / 2;
+    guard.position.set(x, y + 0.05, z);
+    parent.add(guard);
+  }
+
+  // 스킨의 외형 타입(chassis)에 맞춰 3D 기체 모델을 완전히 새로 조립하는 함수
+  function rebuildDroneMesh(skin) {
+    // 기존 파츠 정리 (조명 제외)
+    for (let i = drone.children.length - 1; i >= 0; i--) {
+      const child = drone.children[i];
+      if (child !== glow) drone.remove(child);
+    }
+    rotors = [];
+    specialRings = [];
+
+    const meshRoot = new THREE.Group();
+    drone.add(meshRoot);
+
+    const cType = skin.chassis || 'QUAD_STANDARD';
+
+    if (cType === 'MICRO_DART') {
+      // 1. 소형 날렵 다트기 (삼각 쐐기 동체 + V자 꼬리날개 + 4로터)
+      const hull = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.35, 4), droneBodyMat);
+      hull.rotation.x = -Math.PI / 2;
+      hull.rotation.y = Math.PI / 4;
+      hull.scale.set(1.2, 1, 0.45);
+      meshRoot.add(hull);
+
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), droneCockpitMat);
+      canopy.position.set(0, 0.18, -0.05);
+      canopy.scale.set(0.9, 0.5, 1.4);
+      meshRoot.add(canopy);
+
+      for (const s of [-1, 1]) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.35, 0.45), droneAccentMat);
+        fin.position.set(s * 0.32, 0.2, 0.42);
+        fin.rotation.z = -s * 0.35;
+        meshRoot.add(fin);
+
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 0.1), droneBodyMat);
+        arm.position.set(s * 0.45, 0, 0.05);
+        meshRoot.add(arm);
+        addRotorUnit(meshRoot, s * 0.72, 0.06, -0.25, 0.6);
+        addRotorUnit(meshRoot, s * 0.72, 0.06, 0.35, 0.6);
+      }
+    } else if (cType === 'DELTA_STEALTH') {
+      // 2. 델타 스텔스기 (삼각 날개 동체 + 네온 엣지 라인)
+      const wing = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 1.15, 0.24, 3), droneBodyMat);
+      wing.rotation.x = Math.PI / 2;
+      wing.scale.set(1.25, 1, 0.35);
+      meshRoot.add(wing);
+
+      const edgeTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 1.2, 0.1, 3), droneAccentMat);
+      edgeTrim.rotation.x = Math.PI / 2;
+      edgeTrim.scale.set(1.25, 1, 0.35);
+      meshRoot.add(edgeTrim);
+
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), droneCockpitMat);
+      canopy.position.set(0, 0.16, -0.15);
+      canopy.scale.set(0.85, 0.5, 1.3);
+      meshRoot.add(canopy);
+
+      for (const s of [-1, 1]) {
+        addRotorUnit(meshRoot, s * 0.65, 0.08, -0.15, 0.62);
+        addRotorUnit(meshRoot, s * 0.95, 0.08, 0.38, 0.62);
+      }
+    } else if (cType === 'TWIN_BOOM') {
+      // 3. 쌍동 레이서 (양옆 트윈 포드 + 중앙 브릿지)
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 0.45), droneBodyMat);
+      meshRoot.add(bridge);
+
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 12), droneCockpitMat);
+      canopy.position.set(0, 0.18, -0.05);
+      canopy.scale.set(1.1, 0.55, 1.1);
+      meshRoot.add(canopy);
+
+      for (const s of [-1, 1]) {
+        const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1.35, 10), droneBodyMat);
+        boom.rotation.x = Math.PI / 2;
+        boom.position.set(s * 0.65, 0, 0);
+        meshRoot.add(boom);
+
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.35, 10), droneAccentMat);
+        tip.rotation.x = -Math.PI / 2;
+        tip.position.set(s * 0.65, 0, -0.82);
+        meshRoot.add(tip);
+
+        addRotorUnit(meshRoot, s * 0.65, 0.14, -0.42, 0.66);
+        addRotorUnit(meshRoot, s * 0.65, 0.14, 0.42, 0.66);
+      }
+    } else if (cType === 'ARMORED_HEX') {
+      // 4. 중장갑 헥사 (육각 두꺼운 장갑 코어 + 측면 방어판)
+      const hexCore = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.38, 6), droneBodyMat);
+      meshRoot.add(hexCore);
+
+      const hexRing = new THREE.Mesh(new THREE.CylinderGeometry(0.73, 0.73, 0.12, 6), droneAccentMat);
+      meshRoot.add(hexRing);
+
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 12), droneCockpitMat);
+      canopy.position.set(0, 0.24, -0.1);
+      canopy.scale.set(1.0, 0.52, 1.0);
+      meshRoot.add(canopy);
+
+      for (const x of [-0.82, 0.82]) {
+        for (const z of [-0.52, 0.52]) {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.16), droneBodyMat);
+          arm.position.set(x * 0.55, 0, z * 0.6);
+          meshRoot.add(arm);
+          addRotorUnit(meshRoot, x, 0.12, z, 0.74);
+        }
+      }
+    } else if (cType === 'SWEPT_WING') {
+      // 5. [희귀] 전진익 윙기 (앞으로 꺾인 날렵한 날개 + 네온 블레이드 엣지 + 4로터)
+      const fuse = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.34, 1.25), droneBodyMat);
+      meshRoot.add(fuse);
+
+      const noseCone = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.65, 6), droneAccentMat);
+      noseCone.rotation.x = -Math.PI / 2;
+      noseCone.position.set(0, 0, -0.92);
+      meshRoot.add(noseCone);
+
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), droneCockpitMat);
+      canopy.position.set(0, 0.24, -0.15);
+      canopy.scale.set(0.95, 0.55, 1.35);
+      meshRoot.add(canopy);
+
+      for (const s of [-1, 1]) {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.08, 0.36), droneBodyMat);
+        wing.position.set(s * 0.88, 0.02, -0.15);
+        wing.rotation.y = s * 0.38;
+        meshRoot.add(wing);
+
+        const wingNeon = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.04, 0.09), droneAccentMat);
+        wingNeon.position.set(s * 0.88, 0.02, -0.32);
+        wingNeon.rotation.y = s * 0.38;
+        meshRoot.add(wingNeon);
+
+        addRotorUnit(meshRoot, s * 1.15, 0.1, -0.45, 0.72);
+        addRotorUnit(meshRoot, s * 0.75, 0.1, 0.48, 0.68);
+      }
+    } else if (cType === 'HEXA_TURBINE') {
+      // 6. [희귀] 6로터 터빈기 (육각 하이테크 프레임 + 6개 로터)
+      const centerPod = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.52, 0.4, 8), droneBodyMat);
+      meshRoot.add(centerPod);
+
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 14), droneCockpitMat);
+      canopy.position.set(0, 0.24, -0.05);
+      canopy.scale.set(1.05, 0.55, 1.05);
+      meshRoot.add(canopy);
+
+      for (let i = 0; i < 6; i++) {
+        const angle = (i * Math.PI) / 3 + Math.PI / 6;
+        const rx = Math.cos(angle) * 1.05;
+        const rz = Math.sin(angle) * 0.92;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.95), droneBodyMat);
+        arm.position.set(rx * 0.5, 0, rz * 0.5);
+        arm.rotation.y = -angle + Math.PI / 2;
+        meshRoot.add(arm);
+        addRotorUnit(meshRoot, rx, 0.1, rz, 0.66);
+      }
+    } else if (cType === 'RING_THRUSTER') {
+      // 7. [희귀] 에너지 링기 (기체 후방 회전형 에너지 슬러스터 링 장착)
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.35, 0.85), droneBodyMat);
+      meshRoot.add(hull);
+
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.35, 20, 14), droneCockpitMat);
+      canopy.position.set(0, 0.24, -0.1);
+      canopy.scale.set(1.0, 0.55, 1.15);
+      meshRoot.add(canopy);
+
+      const thrusterRing = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.065, 10, 32), droneAccentMat);
+      thrusterRing.position.set(0, 0.05, 0.15);
+      meshRoot.add(thrusterRing);
+      specialRings.push({ mesh: thrusterRing, rx: 0, ry: 0, rz: 1.8 });
+
+      for (const x of [-0.85, 0.85]) {
+        for (const z of [-0.5, 0.5]) {
+          addRotorUnit(meshRoot, x, 0.1, z, 0.72);
+        }
+      }
+    } else if (cType === 'PHOENIX_BLADE') {
+      // 8. [전설] 피닉스 날개 (화려한 다단 네온 블레이드 날개 + 황금 코어 트림)
+      const core = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.55, 6), droneBodyMat);
+      core.rotation.x = -Math.PI / 2;
+      meshRoot.add(core);
+
+      const goldSpine = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.42, 1.35), droneGoldTrimMat);
+      meshRoot.add(goldSpine);
+
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 14), droneCockpitMat);
+      canopy.position.set(0, 0.25, -0.15);
+      canopy.scale.set(0.9, 0.55, 1.4);
+      meshRoot.add(canopy);
+
+      for (const s of [-1, 1]) {
+        // 2단 네온 깃털 날개
+        const mainWing = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.07, 0.34), droneAccentMat);
+        mainWing.position.set(s * 0.95, 0.08, 0.05);
+        mainWing.rotation.y = -s * 0.28;
+        mainWing.rotation.z = s * 0.12;
+        meshRoot.add(mainWing);
+
+        const subWing = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.06, 0.24), droneGoldTrimMat);
+        subWing.position.set(s * 0.8, -0.04, 0.38);
+        subWing.rotation.y = -s * 0.42;
+        subWing.rotation.z = -s * 0.1;
+        meshRoot.add(subWing);
+
+        addRotorUnit(meshRoot, s * 0.85, 0.14, -0.45, 0.75);
+        addRotorUnit(meshRoot, s * 1.15, 0.14, 0.35, 0.75);
+      }
+    } else if (cType === 'HALO_VANGUARD') {
+      // 9. [전설] 헤일로 뱅가드 (상단 공중 부양 황금/네온 헤일로 링 + 6로터)
+      const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.55, 0.42, 8), droneBodyMat);
+      meshRoot.add(hull);
+
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.4, 20, 14), droneCockpitMat);
+      canopy.position.set(0, 0.26, -0.05);
+      canopy.scale.set(1.05, 0.55, 1.05);
+      meshRoot.add(canopy);
+
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.055, 10, 36), droneGoldTrimMat);
+      halo.rotation.x = Math.PI / 2;
+      halo.position.set(0, 0.52, 0);
+      meshRoot.add(halo);
+      specialRings.push({ mesh: halo, rx: 0, ry: 2.2, rz: 0 });
+
+      const outerRing = new THREE.Mesh(new THREE.TorusGeometry(1.28, 0.045, 8, 36), droneAccentMat);
+      outerRing.rotation.x = Math.PI / 2;
+      outerRing.position.set(0, 0.05, 0);
+      meshRoot.add(outerRing);
+
+      for (let i = 0; i < 6; i++) {
+        const angle = (i * Math.PI) / 3;
+        const rx = Math.cos(angle) * 1.15;
+        const rz = Math.sin(angle) * 1.05;
+        addRotorUnit(meshRoot, rx, 0.1, rz, 0.68);
+      }
+    } else if (cType === 'VALKYRIE_CRUISER') {
+      // 10. [전설] 발키리 순양기 (중형 전투 순양함 실루엣 + 이중 캐논 노즈 + 대형 측면 날개)
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.42, 1.45), droneBodyMat);
+      meshRoot.add(hull);
+
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.4, 20, 14), droneCockpitMat);
+      canopy.position.set(0, 0.28, -0.12);
+      canopy.scale.set(1.1, 0.55, 1.35);
+      meshRoot.add(canopy);
+
+      for (const s of [-1, 1]) {
+        const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.85, 10), droneGoldTrimMat);
+        cannon.rotation.x = Math.PI / 2;
+        cannon.position.set(s * 0.36, 0.02, -0.92);
+        meshRoot.add(cannon);
+
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.1, 0.55), droneBodyMat);
+        wing.position.set(s * 1.15, 0.04, 0.1);
+        wing.rotation.y = -s * 0.2;
+        meshRoot.add(wing);
+
+        const wingEdge = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.05, 0.12), droneAccentMat);
+        wingEdge.position.set(s * 1.15, 0.05, -0.16);
+        wingEdge.rotation.y = -s * 0.2;
+        meshRoot.add(wingEdge);
+
+        addRotorUnit(meshRoot, s * 1.05, 0.16, -0.45, 0.78);
+        addRotorUnit(meshRoot, s * 1.05, 0.16, 0.52, 0.78);
+      }
+    } else if (cType === 'SERAPH_ASTRAL') {
+      // 11. [신화] 세라핌 신화기 (초호화 다중 회전 아스트랄 링 + 4중 천사 광익 + 왕관 크라운 + 6로터)
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 1), droneBodyMat);
+      core.scale.set(1.15, 0.58, 1.35);
+      meshRoot.add(core);
+
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 16), droneCockpitMat);
+      canopy.position.set(0, 0.28, -0.1);
+      canopy.scale.set(1.05, 0.6, 1.25);
+      meshRoot.add(canopy);
+
+      // 상단 신화 왕관(크라운) 핀
+      for (let k = -1; k <= 1; k++) {
+        const crown = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.48, 5), droneGoldTrimMat);
+        crown.position.set(k * 0.24, 0.55, 0.12);
+        crown.rotation.z = -k * 0.22;
+        meshRoot.add(crown);
+      }
+
+      // 이중 교차 회전 아스트랄 링
+      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.05, 10, 40), droneAccentMat);
+      meshRoot.add(ring1);
+      specialRings.push({ mesh: ring1, rx: 0.8, ry: 1.4, rz: 1.2 });
+
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.04, 10, 40), droneGoldTrimMat);
+      meshRoot.add(ring2);
+      specialRings.push({ mesh: ring2, rx: -0.9, ry: -1.1, rz: 0.9 });
+
+      // 4중 천사의 네온 광익 (상단 대익 + 하단 소익)
+      for (const s of [-1, 1]) {
+        const upperWing = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.06, 0.32), droneAccentMat);
+        upperWing.position.set(s * 1.15, 0.22, 0.15);
+        upperWing.rotation.y = -s * 0.25;
+        upperWing.rotation.z = s * 0.24;
+        meshRoot.add(upperWing);
+
+        const lowerWing = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.05, 0.24), droneGoldTrimMat);
+        lowerWing.position.set(s * 0.95, -0.08, 0.35);
+        lowerWing.rotation.y = -s * 0.38;
+        lowerWing.rotation.z = -s * 0.16;
+        meshRoot.add(lowerWing);
+
+        addRotorUnit(meshRoot, s * 0.9, 0.14, -0.52, 0.74);
+        addRotorUnit(meshRoot, s * 1.15, 0.14, 0.05, 0.74);
+        addRotorUnit(meshRoot, s * 0.85, 0.14, 0.58, 0.74);
+      }
+    } else {
+      // 기본 (QUAD_STANDARD): 클래식 네온 쿼드콥터
+      const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.34, 0.72), droneBodyMat);
+      meshRoot.add(bodyMesh);
+
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), droneCockpitMat);
+      canopy.position.set(0, 0.22, -0.08);
+      canopy.scale.set(1, 0.55, 1);
+      meshRoot.add(canopy);
+
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 5), droneAccentMat);
+      nose.rotation.x = Math.PI / 2;
+      nose.position.z = -0.55;
+      meshRoot.add(nose);
+
+      for (const x of [-0.72, 0.72]) {
+        for (const z of [-0.48, 0.48]) {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.09, 0.12), droneBodyMat);
+          arm.position.set(x * 0.48, 0, z * 0.65);
+          meshRoot.add(arm);
+          addRotorUnit(meshRoot, x, 0.08, z, 0.72);
+        }
+      }
+    }
+
+    // 스킨 고유 크기 배율(scale) 적용
+    const targetScale = skin.scale || 1.0;
+    meshRoot.scale.set(targetScale, targetScale, targetScale);
+  }
 
   function applyDroneSkin(skinId) {
     const skin = DRONE_SKINS.find(s => s.id === skinId) || DRONE_SKINS[0];
@@ -976,6 +1349,9 @@ window.addEventListener('DOMContentLoaded', () => {
     droneAccentMat.emissive.setHex(skin.accentEmissive);
     droneCockpitMat.color.setHex(skin.cockpit);
     glow.color.setHex(skin.glow);
+
+    // 외형 및 크기 재조립 실행
+    rebuildDroneMesh(skin);
   }
 
   // 협곡 바닥, 그리드, 벽면
@@ -1466,7 +1842,6 @@ window.addEventListener('DOMContentLoaded', () => {
   const GACHA_COST = 30;
   const GACHA_10_COST = 270;
 
-  // 가중치 기반 랜덤 스킨 추첨 함수 (기본 스킨 제외 99종 중 추첨)
   function rollOneSkin() {
     const pool = DRONE_SKINS.filter(s => s.weight > 0);
     const totalWeight = pool.reduce((sum, s) => sum + s.weight, 0);
@@ -1478,7 +1853,6 @@ window.addEventListener('DOMContentLoaded', () => {
     return pool[pool.length - 1];
   }
 
-  // 스킨 격납고 그리드 렌더링 및 장착 이벤트 연결
   function renderSkinGrid() {
     try {
       const grid = $('skinGrid');
@@ -1502,8 +1876,9 @@ window.addEventListener('DOMContentLoaded', () => {
         card.className = `skin-card ${isEquipped ? 'equipped' : ''} ${!isUnlocked ? 'locked' : ''}`;
         card.innerHTML = `
           <span class="skin-num">#${String(skin.num).padStart(3, '0')}</span>
+          <span class="skin-scale">${skin.scale.toFixed(2)}x</span>
           <div class="skin-swatch" style="background:${skin.swatch}"></div>
-          <div class="skin-rarity rarity-${skin.rarity}">${skin.rarityLabel}</div>
+          <div class="skin-rarity rarity-${skin.rarity}">${skin.rarityLabel} · ${skin.chassisLabel}</div>
           <div style="font-weight:800; font-size:12px; color:#eef7ff; margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${skin.name}">${skin.name}</div>
           <div style="font-size:11px; color:${isEquipped ? '#00ff88' : (isUnlocked ? '#8ab4f8' : '#7b9ac7')}">
             ${isEquipped ? '✔ 장착 중' : (isUnlocked ? '클릭하여 장착' : '🔒 미보유')}
@@ -1516,7 +1891,7 @@ window.addEventListener('DOMContentLoaded', () => {
             equippedSkin = skin.id;
             applyDroneSkin(equippedSkin);
             saveUserData();
-            $('gachaResultMsg').innerHTML = `✨ <b>[#${String(skin.num).padStart(3, '0')} ${skin.rarityLabel} · ${skin.name}]</b> 스킨을 장착했습니다!`;
+            $('gachaResultMsg').innerHTML = `✨ <b>[#${String(skin.num).padStart(3, '0')} ${skin.rarityLabel} · ${skin.name}]</b> (${skin.chassisLabel}, 크기 ${skin.scale}x) 장착!`;
             renderSkinGrid();
           };
         }
@@ -1528,7 +1903,6 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 등급별 필터 탭 클릭 이벤트 연결
   document.querySelectorAll('.filter-tab').forEach(tab => {
     tab.onclick = () => {
       try { sound.playClick(); } catch (e) {}
@@ -1548,7 +1922,7 @@ window.addEventListener('DOMContentLoaded', () => {
     } else if (returnModalId && $(returnModalId)) {
       $(returnModalId).style.display = 'none';
     }
-    $('gachaResultMsg').textContent = '코인을 사용해 100종의 드론 스킨을 수집하세요! (중복 시 15코인 환급)';
+    $('gachaResultMsg').textContent = '등급이 높을수록 더 화려한 날개·에너지 링과 웅장한 크기를 자랑합니다!';
     $('gachaModal').style.display = 'block';
     renderSkinGrid();
   }
@@ -1600,7 +1974,7 @@ window.addEventListener('DOMContentLoaded', () => {
         equippedSkin = picked.id;
         applyDroneSkin(equippedSkin);
         saveUserData();
-        $('gachaResultMsg').innerHTML = `🎉 신규 획득! <b style="color:#00ff88;">[#${String(picked.num).padStart(3, '0')} ${picked.rarityLabel} · ${picked.name}]</b> 자동 장착!`;
+        $('gachaResultMsg').innerHTML = `🎉 신규 획득! <b style="color:#00ff88;">[#${String(picked.num).padStart(3, '0')} ${picked.rarityLabel} · ${picked.name}]</b> (${picked.chassisLabel}, 크기 ${picked.scale}x) 자동 장착!`;
       } else {
         const refund = 15;
         addCoins(refund);
@@ -1647,7 +2021,7 @@ window.addEventListener('DOMContentLoaded', () => {
       }
       saveUserData();
 
-      $('gachaResultMsg').innerHTML = `🔥 10회 결과: 신규 <b style="color:#00ff88;">${newCount}종</b> 획득! (환급 <b style="color:#ffd700;">+${totalRefund}코인</b>) · 최고 등급: <b>[${bestPicked.rarityLabel}] ${bestPicked.name}</b> 장착!`;
+      $('gachaResultMsg').innerHTML = `🔥 10회 결과: 신규 <b style="color:#00ff88;">${newCount}종</b> 획득! (환급 <b style="color:#ffd700;">+${totalRefund}코인</b>) · 최고 등급: <b>[${bestPicked.rarityLabel}] ${bestPicked.name}</b> (${bestPicked.scale}x) 장착!`;
       renderSkinGrid();
     } catch (err) {
       console.error(err);
@@ -1765,6 +2139,18 @@ window.addEventListener('DOMContentLoaded', () => {
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.04);
+
+    // 특수 링 회전 애니메이션 (희귀·전설·신화 기체 전용)
+    for (const r of specialRings) {
+      r.mesh.rotation.x += r.rx * dt;
+      r.mesh.rotation.y += r.ry * dt;
+      r.mesh.rotation.z += r.rz * dt;
+    }
+
+    // 대기/격납고 화면에서도 로터가 부드럽게 회전하도록 연출
+    if (!running || paused) {
+      rotors.forEach(p => { p.rotation.y += dt * 16; });
+    }
 
     // 신화(MYTHIC) 등급 스킨 장착 시 실시간 RGB 무지개 오로라 발광 연출
     if (activeSkinObj && activeSkinObj.rainbow) {
