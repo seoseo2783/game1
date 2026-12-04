@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DRONE RUN - Neon Flight</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050817;color:#eef7ff;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+  canvas{display:block;width:100%;height:100%}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;padding:20px 24px}
+  .brand{font-weight:900;letter-spacing:3px;font-size:clamp(18px,3vw,28px);text-shadow:0 0 18px #36d9ff}
+  .stats{display:flex;gap:10px}.stat{background:#0b1739bb;border:1px solid #4ce7ff66;border-radius:12px;padding:9px 14px;min-width:92px;text-align:center;backdrop-filter:blur(8px)}
+  .stat small{display:block;color:#9bb8d8;font-size:10px;letter-spacing:1px}.stat b{font-size:20px}
+  #message{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);width:min(90%,560px);text-align:center;background:#07132be8;border:1px solid #55dfff88;border-radius:22px;padding:26px 24px;box-shadow:0 0 60px #00c8ff22;pointer-events:auto}
+  #message h1{font-size:clamp(30px,6vw,52px);margin:0 0 8px;letter-spacing:3px;color:#71edff;text-shadow:0 0 20px #00c8ff}
+  #message p{line-height:1.7;color:#c5d9f4;margin:8px 0 18px}
+  button{border:0;border-radius:12px;background:linear-gradient(100deg,#16c8ee,#6474ff);color:#031126;font-weight:900;font-size:16px;padding:13px 28px;cursor:pointer;box-shadow:0 7px 24px #00cfff44}
+  #hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#c5d9f4;background:#07132bcc;border:1px solid #5ce6ff44;padding:8px 14px;border-radius:20px;font-size:12px;white-space:nowrap}
+  #barWrap{position:absolute;left:24px;top:95px;width:150px;color:#b6cce7;font-size:10px;letter-spacing:1px}
+  #bar{height:7px;background:#16284c;border-radius:9px;margin-top:6px;overflow:hidden}#barFill{height:100%;width:100%;background:linear-gradient(90deg,#20d8ff,#a4fbff)}
+  @media(max-width:600px){.top{padding:14px}.stat{min-width:68px;padding:7px}.stat b{font-size:16px}#barWrap{top:82px;left:14px}#hint{font-size:10px;bottom:12px}}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="top">
+    <div class="brand">✦ DRONE RUN</div>
+    <div class="stats">
+      <div class="stat"><small>DISTANCE</small><b id="distance">0</b></div>
+      <div class="stat"><small>RINGS</small><b id="rings">0</b></div>
+      <div class="stat"><small>BEST</small><b id="best">0</b></div>
+    </div>
+  </div>
+  <div id="barWrap">ENERGY<div id="bar"><div id="barFill"></div></div></div>
+  <div id="message">
+    <h1>DRONE RUN</h1>
+    <p>네온 협곡을 질주하는 드론이 되어라!<br>링을 통과하고 장애물을 피하면서 최대한 멀리 날아가세요.</p>
+    <p><b>조작</b><br>← → 또는 A / D : 좌우 이동<br>↑ ↓ 또는 W / S : 상승 · 하강<br>SPACE : 순간 부스트</p>
+    <button id="start">비행 시작</button>
+  </div>
+  <div id="hint">← → 좌우 이동　·　↑ ↓ 고도 조절　·　SPACE 부스트</div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050817);
+scene.fog = new THREE.Fog(0x050817, 24, 115);
+const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, .1, 220);
+camera.position.set(0,4,10);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0x9bdcff,0x10102b,2));
+const keyLight = new THREE.PointLight(0x28dfff,45,60); keyLight.position.set(0,8,-15); scene.add(keyLight);
+const purple = new THREE.PointLight(0x784bff,35,50); purple.position.set(-12,2,-35); scene.add(purple);
+
+const mat=(color,emissive=color,intensity=.25)=>new THREE.MeshStandardMaterial({color,metalness:.55,roughness:.28,emissive,emissiveIntensity:intensity});
+const cyan=mat(0x25dfff,0x00bfff,1.1), dark=mat(0x182a4d,0x07152d,.35), white=mat(0xc8f5ff,0x48dfff,.65), orange=mat(0xffa52b,0xff6a00,.8);
+const drone=new THREE.Group(); scene.add(drone);
+const body=new THREE.Mesh(new THREE.BoxGeometry(1.15,.34,.72),dark); drone.add(body);
+const cockpit=new THREE.Mesh(new THREE.SphereGeometry(.34,20,14),new THREE.MeshStandardMaterial({color:0x54eaff,metalness:.3,roughness:.12,transparent:true,opacity:.85})); cockpit.position.set(0,.22,-.08); cockpit.scale.set(1,.55,1); drone.add(cockpit);
+const nose=new THREE.Mesh(new THREE.ConeGeometry(.22,.5,5),cyan); nose.rotation.x=Math.PI/2; nose.position.z=-.55; drone.add(nose);
+const rotors=[];
+for(const x of [-.72,.72]) for(const z of [-.48,.48]){
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(.62,.09,.12),dark);arm.position.set(x*.48,0,z*.65);drone.add(arm);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.13,12),white);hub.position.set(x, .08,z);drone.add(hub);
+ const prop=new THREE.Mesh(new THREE.BoxGeometry(.72,.025,.09),cyan);prop.position.set(x,.17,z);drone.add(prop);rotors.push(prop);
+}
+const glow=new THREE.PointLight(0x00cfff,4,7);glow.position.set(0,-.3,.2);drone.add(glow);
+
+const floorMat=new THREE.MeshStandardMaterial({color:0x101a3b,metalness:.35,roughness:.75});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,240),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-6,-75);scene.add(floor);
+const grid=new THREE.GridHelper(30,30,0x1d8cbd,0x18305b);grid.position.set(0,-5.97,-75);grid.scale.z=8;scene.add(grid);
+const wallMat=mat(0x14224a,0x10285a,.45);
+for(const side of [-1,1]){
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(.5,8,240),wallMat);wall.position.set(side*15,-2,-75);scene.add(wall);
+ for(let i=0;i<24;i++){const strip=new THREE.Mesh(new THREE.BoxGeometry(.12,.08,3),cyan);strip.position.set(side*14.72,-1.2,-i*10);scene.add(strip);}
+}
+const stars=new THREE.Group();scene.add(stars);
+for(let i=0;i<240;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(Math.random()*.045+.015,6,6),new THREE.MeshBasicMaterial({color:i%3?0x83dfff:0xb18aff}));s.position.set((Math.random()-.5)*100,(Math.random()-.2)*55,-Math.random()*180);stars.add(s);}
+
+let obstacles=[], gates=[], running=false, over=false, distance=0, ringCount=0, speed=.42, energy=100, spawnZ=-45, boost=false;
+const keys={};
+const $=id=>document.getElementById(id);
+let best=Number(localStorage.getItem('droneRunBest')||0);$('best').textContent=best;
+function makeGate(z){
+ const g=new THREE.Group();g.position.set((Math.random()-.5)*10,(Math.random()-.5)*4,z);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.45,.095,10,36),cyan);g.add(ring);
+ const inner=new THREE.Mesh(new THREE.TorusGeometry(1.27,.025,6,36),white);g.add(inner);
+ const light=new THREE.PointLight(0x20dfff,2,7);g.add(light);
+ g.userData={passed:false};scene.add(g);gates.push(g);
+}
+function makeObstacle(z){
+ const x=(Math.random()-.5)*11, y=(Math.random()-.5)*4;
+ const group=new THREE.Group();group.position.set(x,y,z);
+ const geo=Math.random()>.5?new THREE.BoxGeometry(1.5,1.5,1.5):new THREE.IcosahedronGeometry(1,0);
+ const m=new THREE.Mesh(geo,orange);group.add(m);
+ const edge=new THREE.Mesh(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0xffe0a0}));group.add(edge);
+ group.userData={spin:(Math.random()-.5)*.04};scene.add(group);obstacles.push(group);
+}
+function reset(){
+ obstacles.forEach(o=>scene.remove(o));gates.forEach(g=>scene.remove(g));obstacles=[];gates=[];
+ drone.position.set(0,0,0);drone.rotation.set(0,0,0);
+ distance=0;ringCount=0;speed=.42;energy=100;spawnZ=-38;
+ for(let i=0;i<5;i++){makeGate(-35-i*26);makeObstacle(-48-i*31);}
+ $('distance').textContent='0';$('rings').textContent='0';$('barFill').style.width='100%';
+}
+function endGame(){
+ running=false;over=true;
+ best=Math.max(best,Math.floor(distance));localStorage.setItem('droneRunBest',best);$('best').textContent=best;
+ $('message').innerHTML=`<h1>비행 종료!</h1><p>비행 거리 <b>${Math.floor(distance)}m</b><br>통과한 링 <b>${ringCount}개</b><br>최고 기록 <b>${best}m</b></p><button id="restart">다시 비행하기</button>`;
+ $('message').style.display='block';$('restart').onclick=startGame;
+}
+function startGame(){reset();$('message').style.display='none';running=true;over=false;}
+$('start').onclick=startGame;
+addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function hit(a,b,r){return a.distanceTo(b)<r;}
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.035);
+ if(running){
+  boost=!!keys.Space && energy>1;
+  if(boost)energy=Math.max(0,energy-38*dt);else energy=Math.min(100,energy+13*dt);
+  speed=Math.min(.9,.42+distance/2500+(boost?.28:0));
+  const dx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
+  const dy=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0);
+  drone.position.x=THREE.MathUtils.clamp(drone.position.x+dx*9*dt,-12.5,12.5);
+  drone.position.y=THREE.MathUtils.clamp(drone.position.y+dy*8*dt,-4.8,5.5);
+  drone.rotation.z=THREE.MathUtils.lerp(drone.rotation.z,-dx*.28,.12);
+  drone.rotation.x=THREE.MathUtils.lerp(drone.rotation.x,dy*.15,.1);
+  rotors.forEach(p=>p.rotation.y+=dt*35);
+  drone.position.y+=Math.sin(performance.now()*.004)*.002;
+  distance+=speed*dt*28;
+  $('distance').textContent=Math.floor(distance);$('rings').textContent=ringCount;$('barFill').style.width=energy+'%';
+  for(const o of obstacles){o.position.z+=speed*28*dt;o.rotation.x+=o.userData.spin;o.rotation.y+=.012;if(o.position.z>3){scene.remove(o);obstacles=obstacles.filter(v=>v!==o);}else if(hit(drone.position,o.position,1.45))endGame();}
+  for(const g of gates){g.position.z+=speed*28*dt;g.rotation.z+=dt*.4;if(!g.userData.passed&&g.position.z>-.8){g.userData.passed=true;if(hit(drone.position,g.position,1.55))ringCount++;}if(g.position.z>4){scene.remove(g);gates=gates.filter(v=>v!==g);}}
+  if(spawnZ> -210){spawnZ-=26;makeGate(spawnZ);makeObstacle(spawnZ-13);}
+  if(distance>0&&Math.floor(distance)%100===0)speed=Math.min(speed,.9);
+  if(Math.abs(drone.position.x)>14||drone.position.y>6.8||drone.position.y< -5.8)endGame();
+ }
+ camera.position.x=THREE.MathUtils.lerp(camera.position.x,drone.position.x*.22,.04);
+ camera.position.y=THREE.MathUtils.lerp(camera.position.y,4+drone.position.y*.18,.04);
+ camera.lookAt(drone.position.x*.15,drone.position.y*.2,-13);
+ stars.rotation.y+=.00012;
+ renderer.render(scene,camera);
+}
+reset();animate();
+</script>
+</body>
+</html>
