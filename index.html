@@ -256,6 +256,12 @@
     display: flex; align-items: center; justify-content: center; box-shadow: none;
   }
   .modal-close-x:hover { background: #ff416c; color: #fff; border-color: #ff416c; }
+  #debugToast {
+    position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%);
+    background: rgba(255, 42, 109, 0.92); color: #fff; padding: 8px 16px;
+    border-radius: 10px; font-size: 12px; z-index: 9999; display: none;
+    max-width: 90%; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+  }
 
   @media (max-width: 650px) {
     .top { padding: 12px; }
@@ -379,9 +385,21 @@
   </div>
 
   <div id="hint">← → 좌우 · ↑ ↓ 상하 · SPACE 부스트 · ESC 메뉴</div>
+  <div id="debugToast"></div>
 </div>
 
 <script>
+// 전역 에러 발생 시 화면이 멈추지 않고 원인을 안내하도록 안전장치 설정
+window.onerror = function(msg, url, line) {
+  const toast = document.getElementById('debugToast');
+  if (toast) {
+    toast.style.display = 'block';
+    toast.textContent = '알림(' + line + '줄): ' + msg;
+    setTimeout(() => { toast.style.display = 'none'; }, 5000);
+  }
+  return false;
+};
+
 window.addEventListener('DOMContentLoaded', () => {
   if (typeof THREE === 'undefined') {
     document.getElementById('message').innerHTML = `
@@ -1447,9 +1465,82 @@ window.addEventListener('DOMContentLoaded', () => {
   let currentSkinFilter = 'ALL';
   const GACHA_COST = 30;
   const GACHA_10_COST = 270;
-// ... existing code ... -->
+
+  // 가중치 기반 랜덤 스킨 추첨 함수 (기본 스킨 제외 99종 중 추첨)
+  function rollOneSkin() {
+    const pool = DRONE_SKINS.filter(s => s.weight > 0);
+    const totalWeight = pool.reduce((sum, s) => sum + s.weight, 0);
+    let r = Math.random() * totalWeight;
+    for (const skin of pool) {
+      r -= skin.weight;
+      if (r <= 0) return skin;
+    }
+    return pool[pool.length - 1];
+  }
+
+  // 스킨 격납고 그리드 렌더링 및 장착 이벤트 연결
+  function renderSkinGrid() {
+    try {
+      const grid = $('skinGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      if ($('gachaCoinsDisplay')) $('gachaCoinsDisplay').textContent = '🪙 ' + coins;
+      if ($('collectionCountDisplay')) $('collectionCountDisplay').textContent = `${unlockedSkins.length} / ${DRONE_SKINS.length}종`;
+
+      const filteredSkins = DRONE_SKINS.filter(skin => {
+        if (currentSkinFilter === 'ALL') return true;
+        if (currentSkinFilter === 'UNLOCKED') return unlockedSkins.includes(skin.id);
+        return skin.rarity === currentSkinFilter;
+      });
+
+      const frag = document.createDocumentFragment();
+      filteredSkins.forEach(skin => {
+        const isUnlocked = unlockedSkins.includes(skin.id);
+        const isEquipped = equippedSkin === skin.id;
+
+        const card = document.createElement('div');
+        card.className = `skin-card ${isEquipped ? 'equipped' : ''} ${!isUnlocked ? 'locked' : ''}`;
+        card.innerHTML = `
+          <span class="skin-num">#${String(skin.num).padStart(3, '0')}</span>
+          <div class="skin-swatch" style="background:${skin.swatch}"></div>
+          <div class="skin-rarity rarity-${skin.rarity}">${skin.rarityLabel}</div>
+          <div style="font-weight:800; font-size:12px; color:#eef7ff; margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${skin.name}">${skin.name}</div>
+          <div style="font-size:11px; color:${isEquipped ? '#00ff88' : (isUnlocked ? '#8ab4f8' : '#7b9ac7')}">
+            ${isEquipped ? '✔ 장착 중' : (isUnlocked ? '클릭하여 장착' : '🔒 미보유')}
+          </div>
+        `;
+
+        if (isUnlocked && !isEquipped) {
+          card.onclick = () => {
+            try { sound.playClick(); } catch (e) {}
+            equippedSkin = skin.id;
+            applyDroneSkin(equippedSkin);
+            saveUserData();
+            $('gachaResultMsg').innerHTML = `✨ <b>[#${String(skin.num).padStart(3, '0')} ${skin.rarityLabel} · ${skin.name}]</b> 스킨을 장착했습니다!`;
+            renderSkinGrid();
+          };
+        }
+        frag.appendChild(card);
+      });
+      grid.appendChild(frag);
+    } catch (err) {
+      console.error('renderSkinGrid error:', err);
+    }
+  }
+
+  // 등급별 필터 탭 클릭 이벤트 연결
+  document.querySelectorAll('.filter-tab').forEach(tab => {
+    tab.onclick = () => {
+      try { sound.playClick(); } catch (e) {}
+      document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentSkinFilter = tab.dataset.filter;
+      renderSkinGrid();
+    };
+  });
+
   function openGachaModal(returnModalId) {
-    sound.playClick();
+    try { sound.playClick(); } catch (e) {}
     gachaReturnTarget = returnModalId;
     if (returnModalId === 'HUD') {
       wasRunningBeforeGacha = running && !paused;
@@ -1458,12 +1549,12 @@ window.addEventListener('DOMContentLoaded', () => {
       $(returnModalId).style.display = 'none';
     }
     $('gachaResultMsg').textContent = '코인을 사용해 100종의 드론 스킨을 수집하세요! (중복 시 15코인 환급)';
-    renderSkinGrid();
     $('gachaModal').style.display = 'block';
+    renderSkinGrid();
   }
 
   function closeGachaModal() {
-    sound.playClick();
+    try { sound.playClick(); } catch (e) {}
     $('gachaModal').style.display = 'none';
     if (gachaReturnTarget === 'HUD') {
       if (wasRunningBeforeGacha) {
@@ -1494,65 +1585,73 @@ window.addEventListener('DOMContentLoaded', () => {
   $('closeGachaXBtn').onclick = closeGachaModal;
 
   $('pullGachaBtn').onclick = () => {
-    if (coins < GACHA_COST) {
-      $('gachaResultMsg').textContent = '❌ 코인이 부족합니다! (30 코인 필요)';
-      return;
-    }
+    try {
+      if (coins < GACHA_COST) {
+        $('gachaResultMsg').textContent = '❌ 코인이 부족합니다! (30 코인 필요)';
+        return;
+      }
 
-    addCoins(-GACHA_COST);
-    sound.playGacha();
-    const picked = rollOneSkin();
+      addCoins(-GACHA_COST);
+      try { sound.playGacha(); } catch (e) {}
+      const picked = rollOneSkin();
 
-    if (!unlockedSkins.includes(picked.id)) {
-      unlockedSkins.push(picked.id);
-      equippedSkin = picked.id;
-      applyDroneSkin(equippedSkin);
-      saveUserData();
-      $('gachaResultMsg').innerHTML = `🎉 신규 획득! <b style="color:#00ff88;">[#${String(picked.num).padStart(3, '0')} ${picked.rarityLabel} · ${picked.name}]</b> 자동 장착!`;
-    } else {
-      const refund = 15;
-      addCoins(refund);
-      $('gachaResultMsg').innerHTML = `💫 중복 당첨: <b>[#${String(picked.num).padStart(3, '0')} ${picked.rarityLabel} · ${picked.name}]</b> → <b style="color:#ffd700;">+${refund} 코인 환급!</b>`;
+      if (!unlockedSkins.includes(picked.id)) {
+        unlockedSkins.push(picked.id);
+        equippedSkin = picked.id;
+        applyDroneSkin(equippedSkin);
+        saveUserData();
+        $('gachaResultMsg').innerHTML = `🎉 신규 획득! <b style="color:#00ff88;">[#${String(picked.num).padStart(3, '0')} ${picked.rarityLabel} · ${picked.name}]</b> 자동 장착!`;
+      } else {
+        const refund = 15;
+        addCoins(refund);
+        $('gachaResultMsg').innerHTML = `💫 중복 당첨: <b>[#${String(picked.num).padStart(3, '0')} ${picked.rarityLabel} · ${picked.name}]</b> → <b style="color:#ffd700;">+${refund} 코인 환급!</b>`;
+      }
+      renderSkinGrid();
+    } catch (err) {
+      console.error(err);
     }
-    renderSkinGrid();
   };
 
   $('pullGacha10Btn').onclick = () => {
-    if (coins < GACHA_10_COST) {
-      $('gachaResultMsg').textContent = '❌ 코인이 부족합니다! (10회 연속 뽑기 270 코인 필요)';
-      return;
-    }
-
-    addCoins(-GACHA_10_COST);
-    sound.playGacha();
-
-    let newCount = 0;
-    let totalRefund = 0;
-    let bestPicked = null;
-    const rarityOrder = { COMMON: 1, RARE: 2, LEGENDARY: 3, MYTHIC: 4 };
-
-    for (let i = 0; i < 10; i++) {
-      const picked = rollOneSkin();
-      if (!bestPicked || rarityOrder[picked.rarity] > rarityOrder[bestPicked.rarity]) {
-        bestPicked = picked;
+    try {
+      if (coins < GACHA_10_COST) {
+        $('gachaResultMsg').textContent = '❌ 코인이 부족합니다! (10회 연속 뽑기 270 코인 필요)';
+        return;
       }
-      if (!unlockedSkins.includes(picked.id)) {
-        unlockedSkins.push(picked.id);
-        newCount++;
-      } else {
-        totalRefund += 15;
+
+      addCoins(-GACHA_10_COST);
+      try { sound.playGacha(); } catch (e) {}
+
+      let newCount = 0;
+      let totalRefund = 0;
+      let bestPicked = null;
+      const rarityOrder = { COMMON: 1, RARE: 2, LEGENDARY: 3, MYTHIC: 4 };
+
+      for (let i = 0; i < 10; i++) {
+        const picked = rollOneSkin();
+        if (!bestPicked || rarityOrder[picked.rarity] > rarityOrder[bestPicked.rarity]) {
+          bestPicked = picked;
+        }
+        if (!unlockedSkins.includes(picked.id)) {
+          unlockedSkins.push(picked.id);
+          newCount++;
+        } else {
+          totalRefund += 15;
+        }
       }
-    }
 
-    if (totalRefund > 0) addCoins(totalRefund);
-    if (bestPicked) {
-      equippedSkin = bestPicked.id;
-      applyDroneSkin(equippedSkin);
-    }
-    saveUserData();
+      if (totalRefund > 0) addCoins(totalRefund);
+      if (bestPicked) {
+        equippedSkin = bestPicked.id;
+        applyDroneSkin(equippedSkin);
+      }
+      saveUserData();
 
-    $('gachaResultMsg').innerHTML = `🔥 10회 결과: 신규 <b style="color:#00ff88;">${newCount}종</b> 획득! (환급 <b style="color:#ffd700;">+${totalRefund}코인</b>) · 최고 등급: <b>[${bestPicked.rarityLabel}] ${bestPicked.name}</b> 장착!`;
-    renderSkinGrid();
+      $('gachaResultMsg').innerHTML = `🔥 10회 결과: 신규 <b style="color:#00ff88;">${newCount}종</b> 획득! (환급 <b style="color:#ffd700;">+${totalRefund}코인</b>) · 최고 등급: <b>[${bestPicked.rarityLabel}] ${bestPicked.name}</b> 장착!`;
+      renderSkinGrid();
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   /* ==========================================================================
