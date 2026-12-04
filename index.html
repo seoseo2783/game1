@@ -231,63 +231,6 @@
   .skin-card.locked {
     opacity: 0.55;
   }
-  .gacha-pull-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-  .filter-tabs {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    justify-content: center;
-    margin-bottom: 10px;
-  }
-  .filter-tab {
-    background: #0f2044;
-    color: #9bb8d8;
-    border: 1px solid #2b4985;
-    padding: 6px 11px;
-    border-radius: 16px;
-    font-size: 12px;
-    font-weight: 700;
-    box-shadow: none;
-  }
-  .filter-tab.active {
-    background: #25dfff;
-    color: #031126;
-    border-color: #25dfff;
-  }
-  .skin-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
-    gap: 9px;
-    margin: 6px 0 12px;
-    overflow-y: auto;
-    max-height: 44vh;
-    padding-right: 4px;
-  }
-  .skin-grid::-webkit-scrollbar { width: 6px; }
-  .skin-grid::-webkit-scrollbar-thumb { background: #2d4e8f; border-radius: 6px; }
-  .skin-card {
-    background: #0d1d40;
-    border: 2px solid #294680;
-    border-radius: 13px;
-    padding: 10px 8px;
-    cursor: pointer;
-    transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
-    position: relative;
-  }
-  .skin-card:hover { transform: translateY(-2px); }
-  .skin-card.equipped {
-    border-color: #00ff88;
-    box-shadow: 0 0 15px #00ff8844;
-  }
-  .skin-card.locked {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
   .skin-num {
     position: absolute;
     top: 6px;
@@ -329,9 +272,7 @@
     line-height: 1.45;
   }
 
-  /* ==========================================================================
-     가챠 소환 애니메이션 오버레이 모달
-     ========================================================================== */
+  /* 가챠 소환 애니메이션 오버레이 모달 */
   #summonOverlay {
     position: fixed; inset: 0; z-index: 50;
     background: radial-gradient(circle at center, #0e1e48f5 0%, #030612fa 100%);
@@ -525,6 +466,21 @@
         현재 로그인 계정: <b id="loggedAccountName" style="font-size:18px;"></b>
       </p>
       <p style="font-size:12px; color:#9bb8d8; margin:4px 0 12px;">
+        로그아웃하면 게스트 상태로 전환되며, 새로고침 시 초기화됩니다.
+      </p>
+      <button id="logoutBtn" class="danger" style="width:100%;">🚪 로그아웃 (게스트로 전환)</button>
+    </div>
+    <div id="authFormBox">
+      <input type="text" id="authNickInput" class="auth-input" placeholder="닉네임 입력 (2자 이상)" maxlength="16">
+      <input type="password" id="authPassInput" class="auth-input" placeholder="비밀번호 입력 (4자 이상)" maxlength="20">
+      <div id="authErrorMsg" style="color:#ff4b6e; font-size:12px; min-height:18px; margin-bottom:6px;"></div>
+      <button id="loginSubmitBtn" class="gold-btn" style="width:100%;">✔ 로그인 / 신규 계정 등록</button>
+    </div>
+    <div class="btn-group">
+      <button id="closeAuthBtn" class="secondary" style="width:100%;">창 닫기</button>
+    </div>
+  </div>
+
   <!-- 드론 가챠 & 스킨 격납고 모달 (300종 + 3D 실시간 미리보기) -->
   <div id="gachaModal" class="modal gacha-modal" style="display:none;">
     <button id="closeGachaXBtn" class="modal-close-x" title="창 닫기">✖</button>
@@ -1513,6 +1469,18 @@ window.addEventListener('DOMContentLoaded', () => {
     drone.add(meshRoot);
   }
 
+  function applyDroneSkin(skinId) {
+    const skin = DRONE_SKINS.find(s => s.id === skinId) || DRONE_SKINS[0];
+    activeSkinObj = skin;
+    droneBodyMat.color.setHex(skin.body);
+    droneBodyMat.emissive.setHex(skin.bodyEmissive);
+    droneAccentMat.color.setHex(skin.accent);
+    droneAccentMat.emissive.setHex(skin.accentEmissive);
+    droneCockpitMat.color.setHex(skin.cockpit);
+    glow.color.setHex(skin.glow);
+    rebuildDroneMesh(skin);
+  }
+
   /* ==========================================================================
      2-2. 스킨 격납고 전용 3D 실시간 홀로그램 미리보기 뷰어
      ========================================================================== */
@@ -1537,7 +1505,6 @@ window.addEventListener('DOMContentLoaded', () => {
   pvRimLight.position.set(-2.5, 1.5, -2.5);
   previewScene.add(pvRimLight);
 
-  // 홀로그램 바닥 링 플랫폼
   const pvBaseRing = new THREE.Mesh(
     new THREE.TorusGeometry(1.15, 0.025, 8, 48),
     new THREE.MeshBasicMaterial({ color: 0x25dfff })
@@ -1605,24 +1572,22 @@ window.addEventListener('DOMContentLoaded', () => {
       cockpit: pvCockpitMat
     }, previewRotors, previewRings);
 
-    // 큰 신화/전설 기체도 뷰포트 안에 예쁘게 꽉 차도록 카메라 거리 자동 조정
     const sc = skin.scale || 1.0;
     previewCamera.position.set(0, 1.35 + sc * 0.35, 3.0 + sc * 0.9);
     previewCamera.lookAt(0, 0.05, 0);
     previewHolder.add(model);
 
-    // 텍스트 정보 갱신
     const isUnlocked = unlockedSkins.includes(skin.id);
     const isEquipped = equippedSkin === skin.id;
 
-    const badge = $('previewRarityBadge');
+    const badge = document.getElementById('previewRarityBadge');
     badge.className = `skin-rarity rarity-${skin.rarity}`;
     badge.textContent = skin.rarityLabel;
-    $('previewNumLabel').textContent = `#${String(skin.num).padStart(3, '0')}`;
-    $('previewSkinName').textContent = skin.name;
-    $('previewSkinSpec').innerHTML = `기체 구조: <b style="color:#eef7ff">${skin.chassisLabel}</b> &nbsp;|&nbsp; 크기 배율: <b style="color:#71edff">${skin.scale.toFixed(2)}x</b>`;
+    document.getElementById('previewNumLabel').textContent = `#${String(skin.num).padStart(3, '0')}`;
+    document.getElementById('previewSkinName').textContent = skin.name;
+    document.getElementById('previewSkinSpec').innerHTML = `기체 구조: <b style="color:#eef7ff">${skin.chassisLabel}</b> &nbsp;|&nbsp; 크기 배율: <b style="color:#71edff">${skin.scale.toFixed(2)}x</b>`;
 
-    const statusTag = $('previewStatusTag');
+    const statusTag = document.getElementById('previewStatusTag');
     if (isEquipped) {
       statusTag.style.color = '#00ff88';
       statusTag.textContent = '✔ 현재 장착 중';
@@ -1632,6 +1597,32 @@ window.addEventListener('DOMContentLoaded', () => {
     } else {
       statusTag.style.color = '#ffbe0b';
       statusTag.textContent = '🔒 미보유 스킨 (미리보기)';
+    }
+  }
+
+  // 협곡 배경 (바닥, 그리드, 좌우 벽, 네온 스트립, 별)
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x101a3b, metalness: 0.35, roughness: 0.75 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(34, 260), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, -6, -80);
+  scene.add(floor);
+
+  const grid = new THREE.GridHelper(34, 34, 0x1d8cbd, 0x18305b);
+  grid.position.set(0, -5.97, -80);
+  grid.scale.z = 8;
+  scene.add(grid);
+
+  const wallMat = mat(0x14224a, 0x10285a, 0.45);
+  const wallStrips = [];
+  for (const side of [-1, 1]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 12, 260), wallMat);
+    wall.position.set(side * 16, 0, -80);
+    scene.add(wall);
+    for (let i = 0; i < 26; i++) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 3.2), cyan);
+      strip.position.set(side * 15.65, -1.2, -i * 10);
+      scene.add(strip);
+      wallStrips.push(strip);
     }
   }
 
