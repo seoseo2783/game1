@@ -140,11 +140,96 @@
 
   /* 가챠 & 스킨 격납고 모달 스타일 */
   .gacha-modal {
-    width: min(95%, 720px);
-    max-height: 89vh;
+    width: min(95%, 740px);
+    max-height: 91vh;
     display: flex;
     flex-direction: column;
-    padding: 20px 18px;
+    padding: 18px 18px;
+  }
+  .preview-stage {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: radial-gradient(circle at 30% 50%, #12295c 0%, #09142e 100%);
+    border: 1px solid #36d9ff66;
+    border-radius: 16px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+  }
+  #skinPreviewCanvas {
+    width: 150px;
+    height: 120px;
+    border-radius: 12px;
+    background: #050b1c;
+    border: 1px solid #294680;
+    cursor: grab;
+    flex-shrink: 0;
+  }
+  #skinPreviewCanvas:active { cursor: grabbing; }
+  .preview-info {
+    text-align: left;
+    flex: 1;
+    min-width: 0;
+  }
+  .gacha-pull-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .filter-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .filter-tab {
+    background: #0f2044;
+    color: #9bb8d8;
+    border: 1px solid #2b4985;
+    padding: 6px 11px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: none;
+  }
+  .filter-tab.active {
+    background: #25dfff;
+    color: #031126;
+    border-color: #25dfff;
+  }
+  .skin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+    gap: 9px;
+    margin: 6px 0 12px;
+    overflow-y: auto;
+    max-height: 36vh;
+    padding-right: 4px;
+  }
+  .skin-grid::-webkit-scrollbar { width: 6px; }
+  .skin-grid::-webkit-scrollbar-thumb { background: #2d4e8f; border-radius: 6px; }
+  .skin-card {
+    background: #0d1d40;
+    border: 2px solid #294680;
+    border-radius: 13px;
+    padding: 10px 8px;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+    position: relative;
+  }
+  .skin-card:hover { transform: translateY(-2px); border-color: #5ce6ff; }
+  .skin-card.equipped {
+    border-color: #00ff88;
+    box-shadow: 0 0 15px #00ff8844;
+  }
+  .skin-card.previewing {
+    border-color: #ffd700;
+    box-shadow: 0 0 15px #ffd70055;
+  }
+  .skin-card.locked {
+    opacity: 0.55;
   }
   .gacha-pull-row {
     display: grid;
@@ -360,6 +445,9 @@
     #barsContainer { top: 126px; left: 12px; width: 145px; }
     #hint { font-size: 10px; bottom: 10px; }
     .gacha-pull-row { grid-template-columns: 1fr; }
+    .preview-stage { flex-direction: column; text-align: center; }
+    .preview-info { text-align: center; }
+    #skinPreviewCanvas { width: 100%; height: 130px; }
   }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -437,29 +525,30 @@
         현재 로그인 계정: <b id="loggedAccountName" style="font-size:18px;"></b>
       </p>
       <p style="font-size:12px; color:#9bb8d8; margin:4px 0 12px;">
-        로그아웃하면 게스트 모드로 전환되며 새로고침 시 데이터가 초기화됩니다.
-      </p>
-      <button id="logoutBtn" class="danger" style="width:100%;">🚪 로그아웃 (게스트 전환)</button>
-    </div>
-    <div id="authFormBox">
-      <input type="text" id="authNickInput" class="auth-input" placeholder="닉네임 입력 (2~12자)" maxlength="12">
-      <input type="password" id="authPassInput" class="auth-input" placeholder="비밀번호 입력 (4자 이상)" maxlength="20">
-      <div id="authErrorMsg" style="color:#ff4b6e; font-size:12px; min-height:18px; margin-bottom:8px;"></div>
-      <button id="loginSubmitBtn" style="width:100%;">✔ 로그인 / 계정 생성 및 불러오기</button>
-    </div>
-    <div class="btn-group" style="margin-top:10px;">
-      <button id="closeAuthBtn" class="secondary">닫기</button>
-    </div>
-  </div>
-
-  <!-- 드론 가챠 & 스킨 격납고 모달 (300종) -->
+  <!-- 드론 가챠 & 스킨 격납고 모달 (300종 + 3D 실시간 미리보기) -->
   <div id="gachaModal" class="modal gacha-modal" style="display:none;">
     <button id="closeGachaXBtn" class="modal-close-x" title="창 닫기">✖</button>
-    <h1 style="color:#ffd700; text-shadow:0 0 20px #ffaa00; font-size:24px; margin-bottom:6px; padding:0 28px;">🛸 드론 격납고 (300종 컬렉션)</h1>
+    <h1 style="color:#ffd700; text-shadow:0 0 20px #ffaa00; font-size:22px; margin-bottom:6px; padding:0 28px;">🛸 드론 격납고 (300종 컬렉션)</h1>
     <p style="margin:0 0 8px; font-size:13px;">
       보유 코인: <b id="gachaCoinsDisplay" style="color:#ffd700; font-size:15px;">🪙 0</b>
       &nbsp;|&nbsp; 수집 현황: <b id="collectionCountDisplay" style="color:#00ff88;">1 / 300종</b>
     </p>
+
+    <!-- 3D 드론 홀로그램 프리뷰 영역 -->
+    <div class="preview-stage">
+      <canvas id="skinPreviewCanvas" width="300" height="240" title="드래그하여 360도 회전"></canvas>
+      <div class="preview-info">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+          <span id="previewRarityBadge" class="skin-rarity rarity-BASIC" style="margin:0;">기본</span>
+          <span id="previewNumLabel" style="font-size:12px; color:#71edff; font-weight:800;">#001</span>
+          <span id="previewStatusTag" style="font-size:11px; color:#00ff88; font-weight:700;">✔ 현재 장착 중</span>
+        </div>
+        <div id="previewSkinName" style="font-size:18px; font-weight:900; color:#ffffff; margin-bottom:4px;">네온 사이버</div>
+        <div id="previewSkinSpec" style="font-size:12px; color:#9bb8d8; margin-bottom:6px;">기체 구조: 4R·표준 쿼드 &nbsp;|&nbsp; 크기 배율: 1.00x</div>
+        <div style="font-size:11px; color:#6d8ec2;">💡 카드를 클릭하면 3D 외형을 회전하며 자세히 볼 수 있습니다 (드래그 회전 가능)</div>
+      </div>
+    </div>
+
     <div class="gacha-result-box" id="gachaResultMsg">등급이 높을수록 더 화려한 날개·에너지 링과 웅장한 크기를 자랑합니다!</div>
     <div class="gacha-pull-row">
       <button id="pullGachaBtn" class="gold-btn">🎲 1회 소환 (🪙 30)</button>
@@ -1198,50 +1287,41 @@ window.addEventListener('DOMContentLoaded', () => {
   let specialRings = [];
   let activeSkinObj = DRONE_SKINS[0];
 
-  function addRotorUnit(parent, x, y, z, bladeLen = 0.72) {
+  function addRotorUnit(parent, x, y, z, bladeLen = 0.72, accentMat = droneAccentMat, rotorList = rotors) {
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.13, 12), white);
     hub.position.set(x, y, z);
     parent.add(hub);
 
-    const prop = new THREE.Mesh(new THREE.BoxGeometry(bladeLen, 0.025, 0.09), droneAccentMat);
+    const prop = new THREE.Mesh(new THREE.BoxGeometry(bladeLen, 0.025, 0.09), accentMat);
     prop.position.set(x, y + 0.09, z);
     parent.add(prop);
-    rotors.push(prop);
+    rotorList.push(prop);
   }
 
-  function rebuildDroneMesh(skin) {
-    for (let i = drone.children.length - 1; i >= 0; i--) {
-      const child = drone.children[i];
-      if (child !== glow) drone.remove(child);
-    }
-    rotors = [];
-    specialRings = [];
-
+  function buildDroneModelGroup(skin, mats, outRotors, outRings) {
     const meshRoot = new THREE.Group();
-    drone.add(meshRoot);
-
     const d = skin.design;
     if (!d) {
-      const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.34, 0.72), droneBodyMat);
+      const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.34, 0.72), mats.body);
       meshRoot.add(bodyMesh);
-      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), droneCockpitMat);
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), mats.cockpit);
       canopy.position.set(0, 0.22, -0.08);
       canopy.scale.set(1, 0.55, 1);
       meshRoot.add(canopy);
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 5), droneAccentMat);
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 5), mats.accent);
       nose.rotation.x = Math.PI / 2;
       nose.position.z = -0.55;
       meshRoot.add(nose);
       for (const x of [-0.72, 0.72]) {
         for (const z of [-0.48, 0.48]) {
-          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.09, 0.12), droneBodyMat);
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.09, 0.12), mats.body);
           arm.position.set(x * 0.48, 0, z * 0.65);
           meshRoot.add(arm);
-          addRotorUnit(meshRoot, x, 0.08, z, 0.72);
+          addRotorUnit(meshRoot, x, 0.08, z, 0.72, mats.accent, outRotors);
         }
       }
       meshRoot.scale.set(1, 1, 1);
-      return;
+      return meshRoot;
     }
 
     // 1. 10가지 고유 동체(Hull) 조형
@@ -1258,7 +1338,7 @@ window.addEventListener('DOMContentLoaded', () => {
       case 8: hullGeo = new THREE.DodecahedronGeometry(d.bodyWidth * 0.55, 0); break;
       default: hullGeo = new THREE.IcosahedronGeometry(d.bodyWidth * 0.55, 0); break;
     }
-    const hull = new THREE.Mesh(hullGeo, droneBodyMat);
+    const hull = new THREE.Mesh(hullGeo, mats.body);
     if (d.bodyType === 4 || d.bodyType === 7) {
       hull.rotation.x = -Math.PI / 2;
       hull.scale.set(1.15, 1, 0.45);
@@ -1270,35 +1350,35 @@ window.addEventListener('DOMContentLoaded', () => {
     meshRoot.add(hull);
 
     // 콕핏 캐노피
-    const canopy = new THREE.Mesh(new THREE.SphereGeometry(d.bodyWidth * 0.34, 18, 14), droneCockpitMat);
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(d.bodyWidth * 0.34, 18, 14), mats.cockpit);
     canopy.position.set(0, d.bodyHeight * 0.55, -d.bodyLength * 0.12);
     canopy.scale.set(0.95, 0.55, 1.25);
     meshRoot.add(canopy);
 
     // 2. 6가지 기수(Nose) 장식
     if (d.noseType === 1) {
-      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.65, 5), droneAccentMat);
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.65, 5), mats.accent);
       spike.rotation.x = -Math.PI / 2;
       spike.position.set(0, 0, -d.bodyLength * 0.65);
       meshRoot.add(spike);
     } else if (d.noseType === 2) {
       for (const s of [-1, 1]) {
-        const tusk = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.55, 4), droneAccentMat);
+        const tusk = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.55, 4), mats.accent);
         tusk.rotation.x = -Math.PI / 2;
         tusk.position.set(s * d.bodyWidth * 0.32, 0, -d.bodyLength * 0.62);
         meshRoot.add(tusk);
       }
     } else if (d.noseType === 3) {
-      const bumper = new THREE.Mesh(new THREE.TorusGeometry(d.bodyWidth * 0.42, 0.05, 8, 18, Math.PI), droneAccentMat);
+      const bumper = new THREE.Mesh(new THREE.TorusGeometry(d.bodyWidth * 0.42, 0.05, 8, 18, Math.PI), mats.accent);
       bumper.rotation.x = Math.PI / 2;
       bumper.position.set(0, 0, -d.bodyLength * 0.45);
       meshRoot.add(bumper);
     } else if (d.noseType === 4) {
-      const ram = new THREE.Mesh(new THREE.BoxGeometry(d.bodyWidth * 0.65, 0.12, 0.35), droneGoldTrimMat);
+      const ram = new THREE.Mesh(new THREE.BoxGeometry(d.bodyWidth * 0.65, 0.12, 0.35), mats.gold);
       ram.position.set(0, 0, -d.bodyLength * 0.55);
       meshRoot.add(ram);
     } else if (d.noseType === 5) {
-      const sensor = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), droneAccentMat);
+      const sensor = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), mats.accent);
       sensor.position.set(0, 0.05, -d.bodyLength * 0.58);
       meshRoot.add(sensor);
     }
@@ -1306,31 +1386,31 @@ window.addEventListener('DOMContentLoaded', () => {
     // 3. 12가지 날개(Wing) 구조 조립
     for (const s of [-1, 1]) {
       const wSpan = d.wingSpan;
-      const mainWing = new THREE.Mesh(new THREE.BoxGeometry(wSpan, 0.07, 0.32), droneBodyMat);
+      const mainWing = new THREE.Mesh(new THREE.BoxGeometry(wSpan, 0.07, 0.32), mats.body);
       mainWing.position.set(s * (d.bodyWidth * 0.35 + wSpan * 0.45), 0.02, d.wingSweep * 0.4);
       mainWing.rotation.y = s * d.wingSweep;
       mainWing.rotation.z = s * d.wingTilt;
       meshRoot.add(mainWing);
 
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(wSpan * 1.03, 0.035, 0.08), droneAccentMat);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(wSpan * 1.03, 0.035, 0.08), mats.accent);
       trim.position.set(s * (d.bodyWidth * 0.35 + wSpan * 0.45), 0.03, d.wingSweep * 0.4 - 0.15);
       trim.rotation.y = s * d.wingSweep;
       trim.rotation.z = s * d.wingTilt;
       meshRoot.add(trim);
 
       if (d.wingType % 3 === 0) {
-        const subWing = new THREE.Mesh(new THREE.BoxGeometry(wSpan * 0.78, 0.05, 0.2), droneGoldTrimMat);
+        const subWing = new THREE.Mesh(new THREE.BoxGeometry(wSpan * 0.78, 0.05, 0.2), mats.gold);
         subWing.position.set(s * (d.bodyWidth * 0.3 + wSpan * 0.35), -0.09, 0.25);
         subWing.rotation.y = -s * d.wingSweep * 0.8;
         subWing.rotation.z = -s * 0.18;
         meshRoot.add(subWing);
       } else if (d.wingType % 3 === 1) {
-        const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.28), droneAccentMat);
+        const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.28), mats.accent);
         winglet.position.set(s * (d.bodyWidth * 0.35 + wSpan * 0.9), 0.16, d.wingSweep * 0.4);
         winglet.rotation.z = -s * 0.25;
         meshRoot.add(winglet);
       } else {
-        const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, d.bodyLength * 0.95, 8), droneBodyMat);
+        const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, d.bodyLength * 0.95, 8), mats.body);
         pod.rotation.x = Math.PI / 2;
         pod.position.set(s * (d.bodyWidth * 0.55 + 0.18), -0.04, 0);
         meshRoot.add(pod);
@@ -1339,24 +1419,24 @@ window.addEventListener('DOMContentLoaded', () => {
 
     // 4. 6가지 꼬리날개(Tail) 조형
     if (d.tailType === 1) {
-      const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.38), droneAccentMat);
+      const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.38), mats.accent);
       vTail.position.set(0, 0.25, d.bodyLength * 0.48);
       meshRoot.add(vTail);
     } else if (d.tailType === 2) {
       for (const s of [-1, 1]) {
-        const twinTail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.35), droneAccentMat);
+        const twinTail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.35), mats.accent);
         twinTail.position.set(s * 0.32, 0.22, d.bodyLength * 0.48);
         twinTail.rotation.z = -s * 0.3;
         meshRoot.add(twinTail);
       }
     } else if (d.tailType === 3) {
-      const booster = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.42, 10), droneGoldTrimMat);
+      const booster = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.42, 10), mats.gold);
       booster.rotation.x = Math.PI / 2;
       booster.position.set(0, 0, d.bodyLength * 0.55);
       meshRoot.add(booster);
     } else if (d.tailType === 4) {
       for (const s of [-1, 1]) {
-        const dualThruster = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.38, 8), droneAccentMat);
+        const dualThruster = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.38, 8), mats.accent);
         dualThruster.rotation.x = Math.PI / 2;
         dualThruster.position.set(s * 0.26, 0, d.bodyLength * 0.52);
         meshRoot.add(dualThruster);
@@ -1369,17 +1449,17 @@ window.addEventListener('DOMContentLoaded', () => {
       const rx = Math.cos(angle) * d.rotorRadius;
       const rz = Math.sin(angle) * (d.rotorRadius * 0.88);
       const armLen = Math.hypot(rx, rz);
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, armLen), droneBodyMat);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, armLen), mats.body);
       arm.position.set(rx * 0.5, 0.02, rz * 0.5);
       arm.rotation.y = Math.atan2(rx, rz);
       meshRoot.add(arm);
-      addRotorUnit(meshRoot, rx, 0.1, rz, d.bladeLen);
+      addRotorUnit(meshRoot, rx, 0.1, rz, d.bladeLen, mats.accent, outRotors);
     }
 
     // 6. 등급별 특수 장비 (캐논, 왕관 핀, 3축 회전 에너지 링)
     if (d.hasCannons) {
       for (const s of [-1, 1]) {
-        const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.09, 0.72, 8), droneGoldTrimMat);
+        const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.09, 0.72, 8), mats.gold);
         cannon.rotation.x = Math.PI / 2;
         cannon.position.set(s * (d.bodyWidth * 0.42), -0.05, -d.bodyLength * 0.55);
         meshRoot.add(cannon);
@@ -1390,7 +1470,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const spikes = skin.rarity === 'MYTHIC' ? 5 : 3;
       for (let k = 0; k < spikes; k++) {
         const offset = (k - (spikes - 1) / 2) * 0.18;
-        const crownSpike = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.38, 4), droneGoldTrimMat);
+        const crownSpike = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.38, 4), mats.gold);
         crownSpike.position.set(offset, d.bodyHeight + 0.32, 0.08);
         crownSpike.rotation.z = -offset * 0.7;
         meshRoot.add(crownSpike);
@@ -1399,11 +1479,11 @@ window.addEventListener('DOMContentLoaded', () => {
 
     for (let r = 0; r < d.ringCount; r++) {
       const radius = d.rotorRadius + 0.22 + r * 0.2;
-      const ringMat = r % 2 === 0 ? droneAccentMat : droneGoldTrimMat;
+      const ringMat = r % 2 === 0 ? mats.accent : mats.gold;
       const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.038, 8, 36), ringMat);
       meshRoot.add(ring);
       const dir = r % 2 === 0 ? 1 : -1;
-      specialRings.push({
+      outRings.push({
         mesh: ring,
         rx: dir * (0.7 + r * 0.45),
         ry: -dir * (1.1 + (d.seed % 3) * 0.35),
@@ -1413,44 +1493,145 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const targetScale = skin.scale || 1.0;
     meshRoot.scale.set(targetScale, targetScale, targetScale);
+    return meshRoot;
   }
 
-  function applyDroneSkin(skinId) {
+  function rebuildDroneMesh(skin) {
+    for (let i = drone.children.length - 1; i >= 0; i--) {
+      const child = drone.children[i];
+      if (child !== glow) drone.remove(child);
+    }
+    rotors = [];
+    specialRings = [];
+
+    const meshRoot = buildDroneModelGroup(skin, {
+      body: droneBodyMat,
+      accent: droneAccentMat,
+      gold: droneGoldTrimMat,
+      cockpit: droneCockpitMat
+    }, rotors, specialRings);
+    drone.add(meshRoot);
+  }
+
+  /* ==========================================================================
+     2-2. 스킨 격납고 전용 3D 실시간 홀로그램 미리보기 뷰어
+     ========================================================================== */
+  const previewCanvas = document.getElementById('skinPreviewCanvas');
+  const previewScene = new THREE.Scene();
+  previewScene.background = new THREE.Color(0x050b1c);
+
+  const previewCamera = new THREE.PerspectiveCamera(45, previewCanvas.width / previewCanvas.height, 0.1, 50);
+  previewCamera.position.set(0, 1.55, 3.6);
+  previewCamera.lookAt(0, 0.1, 0);
+
+  const previewRenderer = new THREE.WebGLRenderer({ canvas: previewCanvas, antialias: true });
+  previewRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  previewRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+  previewRenderer.toneMappingExposure = 1.3;
+
+  previewScene.add(new THREE.HemisphereLight(0xbde8ff, 0x16224a, 2.2));
+  const pvKeyLight = new THREE.PointLight(0x36d9ff, 22, 20);
+  pvKeyLight.position.set(2.5, 3.5, 3.5);
+  previewScene.add(pvKeyLight);
+  const pvRimLight = new THREE.PointLight(0xff47a3, 14, 18);
+  pvRimLight.position.set(-2.5, 1.5, -2.5);
+  previewScene.add(pvRimLight);
+
+  // 홀로그램 바닥 링 플랫폼
+  const pvBaseRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.15, 0.025, 8, 48),
+    new THREE.MeshBasicMaterial({ color: 0x25dfff })
+  );
+  pvBaseRing.rotation.x = Math.PI / 2;
+  pvBaseRing.position.y = -0.62;
+  previewScene.add(pvBaseRing);
+
+  const pvBodyMat = mat(0x182a4d, 0x07152d, 0.35);
+  const pvAccentMat = mat(0x25dfff, 0x00bfff, 1.1);
+  const pvGoldMat = mat(0xffd700, 0xff9900, 0.95);
+  const pvCockpitMat = new THREE.MeshStandardMaterial({
+    color: 0x54eaff, metalness: 0.3, roughness: 0.12, transparent: true, opacity: 0.85
+  });
+
+  const previewHolder = new THREE.Group();
+  previewScene.add(previewHolder);
+
+  let previewRotors = [];
+  let previewRings = [];
+  let previewSkinObj = DRONE_SKINS[0];
+  let previewRotY = 0.55;
+  let previewRotX = 0.12;
+  let isDraggingPreview = false;
+  let prevMouseX = 0;
+  let prevMouseY = 0;
+
+  previewCanvas.addEventListener('pointerdown', e => {
+    isDraggingPreview = true;
+    prevMouseX = e.clientX;
+    prevMouseY = e.clientY;
+  });
+  window.addEventListener('pointermove', e => {
+    if (!isDraggingPreview) return;
+    const dx = e.clientX - prevMouseX;
+    const dy = e.clientY - prevMouseY;
+    prevMouseX = e.clientX;
+    prevMouseY = e.clientY;
+    previewRotY += dx * 0.015;
+    previewRotX = THREE.MathUtils.clamp(previewRotX + dy * 0.01, -0.5, 0.75);
+  });
+  window.addEventListener('pointerup', () => { isDraggingPreview = false; });
+
+  function updateSkinPreview(skinId) {
     const skin = DRONE_SKINS.find(s => s.id === skinId) || DRONE_SKINS[0];
-    activeSkinObj = skin;
-    droneBodyMat.color.setHex(skin.body);
-    droneBodyMat.emissive.setHex(skin.bodyEmissive);
-    droneAccentMat.color.setHex(skin.accent);
-    droneAccentMat.emissive.setHex(skin.accentEmissive);
-    droneCockpitMat.color.setHex(skin.cockpit);
-    glow.color.setHex(skin.glow);
+    previewSkinObj = skin;
 
-    rebuildDroneMesh(skin);
-  }
+    pvBodyMat.color.setHex(skin.body);
+    pvBodyMat.emissive.setHex(skin.bodyEmissive);
+    pvAccentMat.color.setHex(skin.accent);
+    pvAccentMat.emissive.setHex(skin.accentEmissive);
+    pvCockpitMat.color.setHex(skin.cockpit);
+    pvBaseRing.material.color.setHex(skin.accent);
 
-  // 협곡 바닥, 그리드, 벽면
-  const floorMat = new THREE.MeshStandardMaterial({ color: 0x101a3b, metalness: 0.35, roughness: 0.75 });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 260), floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, -6, -85);
-  scene.add(floor);
+    while (previewHolder.children.length > 0) {
+      previewHolder.remove(previewHolder.children[0]);
+    }
+    previewRotors = [];
+    previewRings = [];
 
-  const grid = new THREE.GridHelper(30, 30, 0x1d8cbd, 0x18305b);
-  grid.position.set(0, -5.97, -85);
-  grid.scale.z = 8.5;
-  scene.add(grid);
+    const model = buildDroneModelGroup(skin, {
+      body: pvBodyMat,
+      accent: pvAccentMat,
+      gold: pvGoldMat,
+      cockpit: pvCockpitMat
+    }, previewRotors, previewRings);
 
-  const wallMat = mat(0x14224a, 0x10285a, 0.45);
-  const wallStrips = [];
-  for (const side of [-1, 1]) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 9, 260), wallMat);
-    wall.position.set(side * 15, -1.5, -85);
-    scene.add(wall);
-    for (let i = 0; i < 26; i++) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 3), cyan);
-      strip.position.set(side * 14.72, -1.2, -i * 10);
-      scene.add(strip);
-      wallStrips.push(strip);
+    // 큰 신화/전설 기체도 뷰포트 안에 예쁘게 꽉 차도록 카메라 거리 자동 조정
+    const sc = skin.scale || 1.0;
+    previewCamera.position.set(0, 1.35 + sc * 0.35, 3.0 + sc * 0.9);
+    previewCamera.lookAt(0, 0.05, 0);
+    previewHolder.add(model);
+
+    // 텍스트 정보 갱신
+    const isUnlocked = unlockedSkins.includes(skin.id);
+    const isEquipped = equippedSkin === skin.id;
+
+    const badge = $('previewRarityBadge');
+    badge.className = `skin-rarity rarity-${skin.rarity}`;
+    badge.textContent = skin.rarityLabel;
+    $('previewNumLabel').textContent = `#${String(skin.num).padStart(3, '0')}`;
+    $('previewSkinName').textContent = skin.name;
+    $('previewSkinSpec').innerHTML = `기체 구조: <b style="color:#eef7ff">${skin.chassisLabel}</b> &nbsp;|&nbsp; 크기 배율: <b style="color:#71edff">${skin.scale.toFixed(2)}x</b>`;
+
+    const statusTag = $('previewStatusTag');
+    if (isEquipped) {
+      statusTag.style.color = '#00ff88';
+      statusTag.textContent = '✔ 현재 장착 중';
+    } else if (isUnlocked) {
+      statusTag.style.color = '#8ab4f8';
+      statusTag.textContent = '✅ 보유 중 (장착 완료)';
+    } else {
+      statusTag.style.color = '#ffbe0b';
+      statusTag.textContent = '🔒 미보유 스킨 (미리보기)';
     }
   }
 
@@ -2206,30 +2387,36 @@ window.addEventListener('DOMContentLoaded', () => {
       filteredSkins.forEach(skin => {
         const isUnlocked = unlockedSkins.includes(skin.id);
         const isEquipped = equippedSkin === skin.id;
+        const isPreviewing = previewSkinObj && previewSkinObj.id === skin.id;
 
         const card = document.createElement('div');
-        card.className = `skin-card ${isEquipped ? 'equipped' : ''} ${!isUnlocked ? 'locked' : ''}`;
+        card.className = `skin-card ${isEquipped ? 'equipped' : ''} ${isPreviewing ? 'previewing' : ''} ${!isUnlocked ? 'locked' : ''}`;
         card.innerHTML = `
           <span class="skin-num">#${String(skin.num).padStart(3, '0')}</span>
           <span class="skin-scale">${skin.scale.toFixed(2)}x</span>
           <div class="skin-swatch" style="background:${skin.swatch}"></div>
           <div class="skin-rarity rarity-${skin.rarity}">${skin.rarityLabel} · ${skin.chassisLabel}</div>
           <div style="font-weight:800; font-size:12px; color:#eef7ff; margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${skin.name}">${skin.name}</div>
-          <div style="font-size:11px; color:${isEquipped ? '#00ff88' : (isUnlocked ? '#8ab4f8' : '#7b9ac7')}">
-            ${isEquipped ? '✔ 장착 중' : (isUnlocked ? '클릭하여 장착' : '🔒 미보유')}
+          <div style="font-size:11px; color:${isEquipped ? '#00ff88' : (isUnlocked ? '#8ab4f8' : '#ffbe0b')}">
+            ${isEquipped ? '✔ 장착 중' : (isUnlocked ? '클릭 시 미리보기·장착' : '👁 클릭 시 외형 미리보기')}
           </div>
         `;
 
-        if (isUnlocked && !isEquipped) {
-          card.onclick = () => {
-            try { sound.playClick(); } catch (e) {}
-            equippedSkin = skin.id;
-            applyDroneSkin(equippedSkin);
-            saveUserData();
-            $('gachaResultMsg').innerHTML = `✨ <b>[#${String(skin.num).padStart(3, '0')} ${skin.rarityLabel} · ${skin.name}]</b> (${skin.chassisLabel}, 크기 ${skin.scale}x) 장착!`;
-            renderSkinGrid();
-          };
-        }
+        card.onclick = () => {
+          try { sound.playClick(); } catch (e) {}
+          updateSkinPreview(skin.id);
+          if (isUnlocked) {
+            if (!isEquipped) {
+              equippedSkin = skin.id;
+              applyDroneSkin(equippedSkin);
+              saveUserData();
+            }
+            $('gachaResultMsg').innerHTML = `✨ <b>[#${String(skin.num).padStart(3, '0')} ${skin.rarityLabel} · ${skin.name}]</b> (${skin.chassisLabel}, 크기 ${skin.scale}x) 3D 미리보기 및 장착 완료!`;
+          } else {
+            $('gachaResultMsg').innerHTML = `👁 <b>[#${String(skin.num).padStart(3, '0')} ${skin.rarityLabel} · ${skin.name}]</b> 외형 미리보기 중 (소환으로 획득 가능)`;
+          }
+          renderSkinGrid();
+        };
         frag.appendChild(card);
       });
       grid.appendChild(frag);
@@ -2259,6 +2446,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     $('gachaResultMsg').textContent = '등급이 높을수록 더 화려한 날개·에너지 링과 웅장한 크기를 자랑합니다!';
     $('gachaModal').style.display = 'block';
+    updateSkinPreview(equippedSkin);
     renderSkinGrid();
   }
 
@@ -2322,6 +2510,7 @@ window.addEventListener('DOMContentLoaded', () => {
         } else {
           $('gachaResultMsg').innerHTML = `💫 중복 당첨: <b>[#${String(picked.num).padStart(3, '0')} ${picked.rarityLabel} · ${picked.name}]</b> → <b style="color:#ffd700;">+${refund} 코인 환급!</b>`;
         }
+        updateSkinPreview(picked.id);
         renderSkinGrid();
       });
     } catch (err) {
@@ -2368,6 +2557,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
       playSummonAnimation(results, true, () => {
         $('gachaResultMsg').innerHTML = `🔥 10회 결과: 신규 <b style="color:#00ff88;">${newCount}종</b> 획득! (환급 <b style="color:#ffd700;">+${totalRefund}코인</b>) · 최고 등급: <b>[${bestPicked.rarityLabel}] ${bestPicked.name}</b> (${bestPicked.scale}x) 장착!`;
+        if (bestPicked) updateSkinPreview(bestPicked.id);
         renderSkinGrid();
       });
     } catch (err) {
@@ -2510,6 +2700,27 @@ window.addEventListener('DOMContentLoaded', () => {
       droneAccentMat.color.setHSL(hue, 1.0, 0.58);
       droneAccentMat.emissive.setHSL(hue, 1.0, 0.5);
       glow.color.setHSL(hue, 1.0, 0.55);
+    }
+
+    // 격납고 모달이 열려 있을 때 3D 홀로그램 프리뷰 렌더링
+    if ($('gachaModal').style.display === 'block') {
+      if (!isDraggingPreview) previewRotY += dt * 0.85;
+      previewHolder.rotation.y = previewRotY;
+      previewHolder.rotation.x = previewRotX;
+      previewHolder.position.y = Math.sin(performance.now() * 0.004) * 0.05;
+      previewRotors.forEach(p => { p.rotation.y += dt * 28; });
+      for (const r of previewRings) {
+        r.mesh.rotation.x += r.rx * dt;
+        r.mesh.rotation.y += r.ry * dt;
+        r.mesh.rotation.z += r.rz * dt;
+      }
+      if (previewSkinObj && previewSkinObj.rainbow) {
+        const hue = (performance.now() * 0.00025) % 1;
+        pvAccentMat.color.setHSL(hue, 1.0, 0.58);
+        pvAccentMat.emissive.setHSL(hue, 1.0, 0.5);
+        pvBaseRing.material.color.setHSL(hue, 1.0, 0.58);
+      }
+      previewRenderer.render(previewScene, previewCamera);
     }
 
     if (running && !paused) {
