@@ -32,10 +32,18 @@
     color: #71edff; width: fit-content;
   }
 
-  .stats { display: flex; gap: 10px; align-items: center; }
+  .stats { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .stat {
     background: #0b1739bb; border: 1px solid #4ce7ff66; border-radius: 12px;
-    padding: 8px 14px; min-width: 88px; text-align: center; backdrop-filter: blur(8px);
+    padding: 8px 14px; min-width: 92px; text-align: center; backdrop-filter: blur(8px);
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .stat.goal-met {
+    border-color: #00ff88;
+    box-shadow: 0 0 15px #00ff8844;
+  }
+  .stat.coin-stat {
+    border-color: #ffd70088;
   }
   .stat small { display: block; color: #9bb8d8; font-size: 10px; letter-spacing: 1px; }
   .stat b { font-size: 18px; }
@@ -51,7 +59,7 @@
   /* 에너지 & 스테이지 진행도 바 */
   #barsContainer {
     position: absolute; left: 24px; top: 105px;
-    display: flex; flex-direction: column; gap: 10px; width: 170px;
+    display: flex; flex-direction: column; gap: 10px; width: 175px;
   }
   .bar-group { color: #b6cce7; font-size: 10px; letter-spacing: 1px; font-weight: 600; }
   .bar-bg {
@@ -64,13 +72,13 @@
   /* 메인/결과/일시정지 모달 창 */
   .modal {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    width: min(92%, 480px); text-align: center;
+    width: min(92%, 490px); text-align: center;
     background: #07132bf2; border: 1px solid #55dfff88; border-radius: 22px;
     padding: 28px 24px; box-shadow: 0 0 60px #00c8ff33;
     pointer-events: auto; backdrop-filter: blur(12px);
   }
   .modal h1 {
-    font-size: clamp(26px, 5vw, 42px); margin: 0 0 10px;
+    font-size: clamp(26px, 5vw, 40px); margin: 0 0 10px;
     letter-spacing: 2px; color: #71edff; text-shadow: 0 0 20px #00c8ff;
   }
   .modal p { line-height: 1.65; color: #c5d9f4; margin: 8px 0 18px; font-size: 14px; }
@@ -94,6 +102,113 @@
     background: linear-gradient(100deg, #ff416c, #ff4b2b); color: #fff;
     box-shadow: 0 6px 20px #ff416c33;
   }
+  button.gold-btn {
+    background: linear-gradient(100deg, #ffd700, #ff9900); color: #1f1200;
+    box-shadow: 0 6px 20px #ffd70044;
+  }
+  button.mythic-btn {
+    background: linear-gradient(100deg, #ff2a6d, #b84dff, #00e5ff); color: #ffffff;
+    box-shadow: 0 6px 22px #ff2a6d55;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  }
+
+  /* 가챠 & 스킨 격납고 모달 스타일 */
+  .gacha-modal {
+    width: min(95%, 680px);
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    padding: 22px 20px;
+  }
+  .gacha-pull-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .filter-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .filter-tab {
+    background: #0f2044;
+    color: #9bb8d8;
+    border: 1px solid #2b4985;
+    padding: 6px 11px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: none;
+  }
+  .filter-tab.active {
+    background: #25dfff;
+    color: #031126;
+    border-color: #25dfff;
+  }
+  .skin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: 9px;
+    margin: 6px 0 12px;
+    overflow-y: auto;
+    max-height: 44vh;
+    padding-right: 4px;
+  }
+  .skin-grid::-webkit-scrollbar { width: 6px; }
+  .skin-grid::-webkit-scrollbar-thumb { background: #2d4e8f; border-radius: 6px; }
+  .skin-card {
+    background: #0d1d40;
+    border: 2px solid #294680;
+    border-radius: 13px;
+    padding: 10px 8px;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+    position: relative;
+  }
+  .skin-card:hover { transform: translateY(-2px); }
+  .skin-card.equipped {
+    border-color: #00ff88;
+    box-shadow: 0 0 15px #00ff8844;
+  }
+  .skin-card.locked {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+  .skin-num {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    font-size: 10px;
+    color: #7b9ac7;
+    font-weight: 700;
+  }
+  .skin-swatch {
+    width: 34px; height: 34px; border-radius: 50%;
+    margin: 4px auto 7px; border: 2px solid #ffffff55;
+  }
+  .skin-rarity {
+    font-size: 10px; font-weight: 800; letter-spacing: 0.5px;
+    padding: 2px 7px; border-radius: 8px; display: inline-block; margin-bottom: 4px;
+  }
+  .rarity-BASIC { background: #2c4373; color: #b9d7ff; }
+  .rarity-COMMON { background: #164e3f; color: #52ffb8; }
+  .rarity-RARE { background: #4a237a; color: #d59bff; }
+  .rarity-LEGENDARY { background: #664400; color: #ffd700; }
+  .rarity-MYTHIC {
+    background: linear-gradient(90deg, #ff2a6d, #784bff);
+    color: #ffffff;
+    box-shadow: 0 0 8px #ff2a6d88;
+  }
+  .gacha-result-box {
+    background: #10244d; border: 1px solid #ffd70088;
+    border-radius: 12px; padding: 9px 12px; margin-bottom: 10px;
+    font-size: 13px; color: #ffe680; min-height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1.45;
+  }
 
   /* 설정 패널 스타일 */
   .setting-row {
@@ -112,7 +227,7 @@
   }
   #banner {
     position: absolute; top: 24%; left: 50%; transform: translate(-50%, -50%);
-    font-size: clamp(24px, 4vw, 38px); font-weight: 900; letter-spacing: 3px;
+    font-size: clamp(22px, 3.8vw, 36px); font-weight: 900; letter-spacing: 2px;
     color: #fff; text-shadow: 0 0 25px #00e5ff, 0 0 10px #000;
     opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none;
     text-align: center; white-space: nowrap;
@@ -129,15 +244,29 @@
     color: #eef7ff; padding: 8px 12px; border-radius: 12px; font-size: 13px;
     font-weight: 700; box-shadow: none;
   }
+  #hudGachaBtn {
+    pointer-events: auto; background: linear-gradient(100deg, #ffd700, #ff9900);
+    border: 1px solid #ffe680; color: #1f1200; padding: 8px 12px;
+    border-radius: 12px; font-size: 13px; font-weight: 800; box-shadow: 0 4px 12px #ffd70033;
+  }
+  .modal-close-x {
+    position: absolute; top: 14px; right: 14px; width: 34px; height: 34px;
+    padding: 0; border-radius: 50%; background: #162b56; color: #c5d9f4;
+    border: 1px solid #3c64a8; font-size: 16px; line-height: 1;
+    display: flex; align-items: center; justify-content: center; box-shadow: none;
+  }
+  .modal-close-x:hover { background: #ff416c; color: #fff; border-color: #ff416c; }
 
   @media (max-width: 650px) {
     .top { padding: 12px; }
-    .stat { min-width: 65px; padding: 6px 8px; }
-    .stat b { font-size: 15px; }
-    #barsContainer { top: 115px; left: 12px; width: 140px; }
+    .stat { min-width: 68px; padding: 6px 8px; }
+    .stat b { font-size: 14px; }
+    #barsContainer { top: 122px; left: 12px; width: 145px; }
     #hint { font-size: 10px; bottom: 10px; }
+    .gacha-pull-row { grid-template-columns: 1fr; }
   }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
 <div id="flashOverlay"></div>
@@ -155,9 +284,17 @@
           <span class="heart">❤️</span><span class="heart">❤️</span><span class="heart">❤️</span>
         </div>
       </div>
+      <div class="stat" id="ringStatBox">
+        <small>STAGE RINGS</small>
+        <b id="rings">0 / 5</b>
+      </div>
+      <div class="stat coin-stat">
+        <small>COINS</small>
+        <b id="coins" style="color:#ffd700;">🪙 0</b>
+      </div>
       <div class="stat"><small>STAGE DIST</small><b id="distance">0m</b></div>
-      <div class="stat"><small>RINGS</small><b id="rings">0</b></div>
       <div class="stat"><small>TOTAL BEST</small><b id="best">0m</b></div>
+      <button id="hudGachaBtn" title="드론 가챠 / 스킨 격납고">🛸 스킨 뽑기</button>
       <button id="escBtn" title="일시정지 (ESC)">⏸ ESC</button>
     </div>
   </div>
@@ -172,13 +309,43 @@
   <!-- 메인 / 스테이지 클리어 / 게임 오버 모달 -->
   <div id="message" class="modal">
     <h1>DRONE RUN</h1>
-    <p>네온 협곡의 출발선을 넘어 도착 게이트까지 질주하세요!<br>스테이지가 올라갈수록 비행 거리가 길어지고 장애물이 빨라집니다.</p>
+    <p>네온 협곡을 질주하며 <b>목표 링 개수</b>를 채우고 도착 게이트를 통과하세요!<br>코인을 모아 <b>100종의 드론 스킨</b>을 수집해 보세요.</p>
     <p style="background:#0d1d40; padding:12px; border-radius:12px; font-size:13px;">
       <b>조작법</b><br>
       ← → / A, D : 좌우 이동 &nbsp;|&nbsp; ↑ ↓ / W, S : 고도 조절<br>
       SPACE : 부스트 &nbsp;|&nbsp; <b>ESC</b> : 일시정지 및 설정
     </p>
-    <button id="start" style="width:100%">비행 시작</button>
+    <div class="btn-group">
+      <button id="start" style="width:100%">비행 시작</button>
+      <button id="openGachaMainBtn" class="gold-btn" style="width:100%">🛸 드론 가챠 / 스킨 격납고 (100종)</button>
+    </div>
+  </div>
+
+  <!-- 드론 가챠 & 스킨 격납고 모달 -->
+  <div id="gachaModal" class="modal gacha-modal" style="display:none;">
+    <button id="closeGachaXBtn" class="modal-close-x" title="창 닫기">✖</button>
+    <h1 style="color:#ffd700; text-shadow:0 0 20px #ffaa00; font-size:26px; margin-bottom:6px; padding:0 28px;">🛸 드론 격납고 (100종 컬렉션)</h1>
+    <p style="margin:0 0 8px; font-size:13px;">
+      보유 코인: <b id="gachaCoinsDisplay" style="color:#ffd700; font-size:15px;">🪙 0</b>
+      &nbsp;|&nbsp; 수집 현황: <b id="collectionCountDisplay" style="color:#00ff88;">1 / 100종</b>
+    </p>
+    <div class="gacha-result-box" id="gachaResultMsg">코인을 사용해 100종의 드론 스킨을 수집하세요! (중복 시 15코인 환급)</div>
+    <div class="gacha-pull-row">
+      <button id="pullGachaBtn" class="gold-btn">🎲 1회 뽑기 (🪙 30)</button>
+      <button id="pullGacha10Btn" class="mythic-btn">🔥 10회 연속 뽑기 (🪙 270)</button>
+    </div>
+    <div class="filter-tabs" id="filterTabs">
+      <button class="filter-tab active" data-filter="ALL">전체 (100)</button>
+      <button class="filter-tab" data-filter="UNLOCKED">보유 중</button>
+      <button class="filter-tab" data-filter="COMMON">일반</button>
+      <button class="filter-tab" data-filter="RARE">희귀</button>
+      <button class="filter-tab" data-filter="LEGENDARY">전설</button>
+      <button class="filter-tab" data-filter="MYTHIC">신화</button>
+    </div>
+    <div class="skin-grid" id="skinGrid"></div>
+    <div class="btn-group" style="margin-top:4px;">
+      <button id="closeGachaBtn" class="secondary">✖ 스킨 창 나가기</button>
+    </div>
   </div>
 
   <!-- ESC 일시정지 및 설정 모달 -->
@@ -186,6 +353,7 @@
     <h1 id="pauseTitle">일시정지</h1>
     <div id="pauseMainView" class="btn-group">
       <button id="resumeBtn">▶ 게임 이어하기</button>
+      <button id="openGachaPauseBtn" class="gold-btn">🛸 드론 가챠 / 스킨 변경 (100종)</button>
       <button id="restartFromPauseBtn" class="secondary">↻ 처음부터 시작하기</button>
       <button id="openSettingsBtn" class="secondary">⚙ 설정 (사운드)</button>
       <button id="quitBtn" class="danger">✖ 게임 종료하기</button>
@@ -213,897 +381,1496 @@
   <div id="hint">← → 좌우 · ↑ ↓ 상하 · SPACE 부스트 · ESC 메뉴</div>
 </div>
 
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-/* ==========================================================================
-   1. 사운드 엔진 (Web Audio API 기반 신디사이저 BGM 및 효과음)
-   ========================================================================== */
-class SoundEngine {
-  constructor() {
-    this.ctx = null;
-    this.bgmEnabled = true;
-    this.sfxEnabled = true;
-    this.masterVolume = 0.7;
-    this.bgmTimer = null;
-    this.step = 0;
-    this.isPlayingBgm = false;
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  if (typeof THREE === 'undefined') {
+    document.getElementById('message').innerHTML = `
+      <h1 style="color:#ff4b6e;">로딩 오류</h1>
+      <p>3D 그래픽 엔진(Three.js)을 불러오지 못했습니다.<br>인터넷 연결 상태를 확인한 뒤 새로고침 해주세요.</p>
+    `;
+    return;
   }
 
-  init() {
-    if (!this.ctx) {
-      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  /* ==========================================================================
+     1. 사운드 엔진 (풍성해진 16스텝 신스웨이브 BGM + 다양한 효과음)
+     ========================================================================== */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.bgmEnabled = true;
+      this.sfxEnabled = true;
+      this.masterVolume = 0.7;
+      this.bgmTimer = null;
+      this.step = 0;
+      this.isPlayingBgm = false;
+      this.lastBoostSoundTime = 0;
     }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
+
+    init() {
+      try {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      } catch (e) {}
     }
-  }
 
-  // 링 통과 효과음 (경쾌한 상승 아르페지오)
-  playRing() {
-    if (!this.sfxEnabled || this.masterVolume <= 0) return;
-    this.init();
-    const now = this.ctx.currentTime;
-    const notes = [587.33, 880, 1174.66]; // D5, A5, D6
-    notes.forEach((freq, i) => {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + i * 0.045);
-      gain.gain.setValueAtTime(0.22 * this.masterVolume, now + i * 0.045);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.25);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(now + i * 0.045);
-      osc.stop(now + i * 0.045 + 0.26);
-    });
-  }
-
-  // 장애물 피격 효과음 (묵직한 저음 타격음 + 노이즈)
-  playHit() {
-    if (!this.sfxEnabled || this.masterVolume <= 0) return;
-    this.init();
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(160, now);
-    osc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
-    gain.gain.setValueAtTime(0.45 * this.masterVolume, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.37);
-  }
-
-  // 하트 아이템 획득 효과음 (따뜻하고 맑은 차임벨)
-  playHeart() {
-    if (!this.sfxEnabled || this.masterVolume <= 0) return;
-    this.init();
-    const now = this.ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
-    notes.forEach((freq, i) => {
+    playClick() {
+      if (!this.sfxEnabled || this.masterVolume <= 0) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + i * 0.06);
-      gain.gain.setValueAtTime(0.25 * this.masterVolume, now + i * 0.06);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.35);
+      osc.frequency.setValueAtTime(900, now);
+      osc.frequency.exponentialRampToValueAtTime(1350, now + 0.06);
+      gain.gain.setValueAtTime(0.18 * this.masterVolume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
-      osc.start(now + i * 0.06);
-      osc.stop(now + i * 0.06 + 0.36);
-    });
-  }
+      osc.start(now);
+      osc.stop(now + 0.075);
+    }
 
-  // 스테이지 클리어 팡파르
-  playClear() {
-    if (!this.sfxEnabled || this.masterVolume <= 0) return;
-    this.init();
-    const now = this.ctx.currentTime;
-    const notes = [440, 554.37, 659.25, 880];
-    notes.forEach((freq, i) => {
+    playCoin() {
+      if (!this.sfxEnabled || this.masterVolume <= 0) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const notes = [987.77, 1318.51];
+      notes.forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.055);
+        gain.gain.setValueAtTime(0.22 * this.masterVolume, now + i * 0.055);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.22);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + i * 0.055);
+        osc.stop(now + i * 0.055 + 0.23);
+      });
+    }
+
+    playGacha() {
+      if (!this.sfxEnabled || this.masterVolume <= 0) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98];
+      notes.forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.06);
+        gain.gain.setValueAtTime(0.24 * this.masterVolume, now + i * 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.35);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + i * 0.06);
+        osc.stop(now + i * 0.06 + 0.36);
+      });
+    }
+
+    playStart() {
+      if (!this.sfxEnabled || this.masterVolume <= 0) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(freq, now + i * 0.09);
-      gain.gain.setValueAtTime(0.14 * this.masterVolume, now + i * 0.09);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.45);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.45);
+      gain.gain.setValueAtTime(0.2 * this.masterVolume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
-      osc.start(now + i * 0.09);
-      osc.stop(now + i * 0.09 + 0.46);
+      osc.start(now);
+      osc.stop(now + 0.5);
+    }
+
+    playBoost() {
+      if (!this.sfxEnabled || this.masterVolume <= 0) return;
+      const nowMs = performance.now();
+      if (nowMs - this.lastBoostSoundTime < 220) return;
+      this.lastBoostSoundTime = nowMs;
+
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(640, now + 0.18);
+      gain.gain.setValueAtTime(0.14 * this.masterVolume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.21);
+    }
+
+    playRing(goalJustReached = false) {
+      if (!this.sfxEnabled || this.masterVolume <= 0) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const notes = goalJustReached
+        ? [587.33, 880, 1174.66, 1567.98]
+        : [587.33, 880, 1174.66];
+      notes.forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.045);
+        gain.gain.setValueAtTime(0.24 * this.masterVolume, now + i * 0.045);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.28);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + i * 0.045);
+        osc.stop(now + i * 0.045 + 0.29);
+      });
+    }
+
+    playHit() {
+      if (!this.sfxEnabled || this.masterVolume <= 0) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(175, now);
+      osc.frequency.exponentialRampToValueAtTime(32, now + 0.38);
+      gain.gain.setValueAtTime(0.45 * this.masterVolume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.39);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.4);
+
+      const bufferSize = this.ctx.sampleRate * 0.2;
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(0.28 * this.masterVolume, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      noise.connect(nGain);
+      nGain.connect(this.ctx.destination);
+      noise.start(now);
+    }
+
+    playHeart() {
+      if (!this.sfxEnabled || this.masterVolume <= 0) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+      notes.forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.055);
+        gain.gain.setValueAtTime(0.24 * this.masterVolume, now + i * 0.055);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.35);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + i * 0.055);
+        osc.stop(now + i * 0.055 + 0.36);
+      });
+    }
+
+    playClear() {
+      if (!this.sfxEnabled || this.masterVolume <= 0) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+      notes.forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.085);
+        gain.gain.setValueAtTime(0.22 * this.masterVolume, now + i * 0.085);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.085 + 0.5);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + i * 0.085);
+        osc.stop(now + i * 0.085 + 0.52);
+      });
+    }
+
+    playFailStage() {
+      if (!this.sfxEnabled || this.masterVolume <= 0) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const notes = [330, 293.66, 246.94, 220];
+      notes.forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now + i * 0.12);
+        gain.gain.setValueAtTime(0.18 * this.masterVolume, now + i * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.25);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + i * 0.12);
+        osc.stop(now + i * 0.12 + 0.26);
+      });
+    }
+
+    playGameOver() {
+      if (!this.sfxEnabled || this.masterVolume <= 0) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const notes = [392.00, 349.23, 311.13, 261.63, 196.00];
+      notes.forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now + i * 0.14);
+        gain.gain.setValueAtTime(0.2 * this.masterVolume, now + i * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.35);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + i * 0.14);
+        osc.stop(now + i * 0.14 + 0.36);
+      });
+    }
+
+    startBgm() {
+      if (this.isPlayingBgm) return;
+      this.init();
+      if (!this.ctx) return;
+      this.isPlayingBgm = true;
+
+      const bassLine = [
+        110, 110, 220, 110,
+        130.81, 130.81, 261.63, 130.81,
+        146.83, 146.83, 293.66, 146.83,
+        98.00, 110.00, 123.47, 130.81
+      ];
+      const arpLine = [
+        440, 523.25, 659.25, 880,
+        523.25, 659.25, 783.99, 1046.50,
+        587.33, 698.46, 880, 1174.66,
+        493.88, 587.33, 783.99, 987.77
+      ];
+
+      this.bgmTimer = setInterval(() => {
+        if (!this.bgmEnabled || this.masterVolume <= 0 || !this.isPlayingBgm) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+
+        const now = this.ctx.currentTime;
+        const idx = this.step % 16;
+
+        if (idx % 4 === 0) {
+          const kOsc = this.ctx.createOscillator();
+          const kGain = this.ctx.createGain();
+          kOsc.type = 'sine';
+          kOsc.frequency.setValueAtTime(135, now);
+          kOsc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+          kGain.gain.setValueAtTime(0.28 * this.masterVolume, now);
+          kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          kOsc.connect(kGain);
+          kGain.connect(this.ctx.destination);
+          kOsc.start(now);
+          kOsc.stop(now + 0.16);
+        }
+
+        if (idx % 4 === 2) {
+          const bufLen = Math.floor(this.ctx.sampleRate * 0.045);
+          const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) ch[i] = Math.random() * 2 - 1;
+          const hat = this.ctx.createBufferSource();
+          hat.buffer = buf;
+
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(6500, now);
+
+          const hGain = this.ctx.createGain();
+          hGain.gain.setValueAtTime(0.06 * this.masterVolume, now);
+          hGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+          hat.connect(hp);
+          hp.connect(hGain);
+          hGain.connect(this.ctx.destination);
+          hat.start(now);
+        }
+
+        const bOsc = this.ctx.createOscillator();
+        const bGain = this.ctx.createGain();
+        bOsc.type = 'sawtooth';
+        bOsc.frequency.setValueAtTime(bassLine[idx], now);
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(480, now);
+
+        bGain.gain.setValueAtTime(0.11 * this.masterVolume, now);
+        bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        bOsc.connect(filter);
+        filter.connect(bGain);
+        bGain.connect(this.ctx.destination);
+        bOsc.start(now);
+        bOsc.stop(now + 0.17);
+
+        const aOsc = this.ctx.createOscillator();
+        const aGain = this.ctx.createGain();
+        aOsc.type = 'triangle';
+        aOsc.frequency.setValueAtTime(arpLine[idx], now);
+        aGain.gain.setValueAtTime(0.065 * this.masterVolume, now);
+        aGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        aOsc.connect(aGain);
+        aGain.connect(this.ctx.destination);
+        aOsc.start(now);
+        aOsc.stop(now + 0.15);
+
+        this.step++;
+      }, 175);
+    }
+
+    stopBgm() {
+      this.isPlayingBgm = false;
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+    }
+  }
+
+  const sound = new SoundEngine();
+
+  /* ==========================================================================
+     2. Three.js 씬 및 드론 스킨 100종 데이터 구성
+     ========================================================================== */
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050817);
+  scene.fog = new THREE.Fog(0x050817, 25, 135);
+
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 250);
+  camera.position.set(0, 4, 10);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
+  document.body.appendChild(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0x9bdcff, 0x10102b, 2));
+  const keyLight = new THREE.PointLight(0x28dfff, 45, 70);
+  keyLight.position.set(0, 8, -15);
+  scene.add(keyLight);
+
+  const purple = new THREE.PointLight(0x784bff, 35, 60);
+  purple.position.set(-12, 2, -35);
+  scene.add(purple);
+
+  const mat = (color, emissive = color, intensity = 0.25) =>
+    new THREE.MeshStandardMaterial({ color, metalness: 0.55, roughness: 0.28, emissive, emissiveIntensity: intensity });
+
+  const cyan = mat(0x25dfff, 0x00bfff, 1.1);
+  const white = mat(0xc8f5ff, 0x48dfff, 0.65);
+  const orange = mat(0xffa52b, 0xff5500, 0.85);
+  const gold = mat(0xffd700, 0xffaa00, 1.2);
+  const greenStart = mat(0x00ff88, 0x00cc66, 1.1);
+  const pinkHeart = mat(0xff2a6d, 0xff0055, 1.2);
+
+  // 100종 드론 스킨 자동 생성기 (기본 1 + 일반 44 + 희귀 30 + 전설 18 + 신화 7 = 100종)
+  const DRONE_SKINS = (function build100Skins() {
+    const skins = [
+      {
+        num: 1, id: 'skin_1', name: '네온 사이버', rarity: 'BASIC', rarityLabel: '기본', weight: 0,
+        swatch: 'linear-gradient(135deg, #25dfff, #182a4d)',
+        body: 0x182a4d, bodyEmissive: 0x07152d, accent: 0x25dfff, accentEmissive: 0x00bfff, cockpit: 0x54eaff, glow: 0x00cfff, rainbow: false
+      }
+    ];
+
+    const hslToHex = (h, s, l) => {
+      const c = new THREE.Color();
+      c.setHSL(((h % 360) + 360) % 360 / 360, s, l);
+      return c.getHex();
+    };
+    const hexStr = hex => '#' + hex.toString(16).padStart(6, '0');
+
+    // 일반 (COMMON) 44종 (#2 ~ #45)
+    const commonPrefixes = [
+      '스카우트', '리콘', '에메랄드', '블레이즈', '코발트', '아쿠아', '라임', '샌드', '스틸', '아이언',
+      '브론즈', '실버', '민트', '코랄', '인디고', '바이올렛', '앰버', '올리브', '슬레이트', '크림슨',
+      '터콰이즈', '마젠타', '오커', '세룰리안', '버밀리온', '제이드', '토파즈', '오닉스', '펄', '애쉬',
+      '스프린터', '글라이더', '호버', '벡터', '펄스', '스파크', '웨이브', '브리즈', '플래시', '레이서',
+      '호크', '팔콘', '스위프트', '다트'
+    ];
+    for (let i = 0; i < 44; i++) {
+      const hue = (i * 29 + 15) % 360;
+      const bodyCol = hslToHex(hue, 0.55, 0.16);
+      const bodyEm = hslToHex(hue, 0.6, 0.08);
+      const accCol = hslToHex(hue, 0.9, 0.52);
+      const cockCol = hslToHex((hue + 35) % 360, 0.95, 0.72);
+      skins.push({
+        num: skins.length + 1,
+        id: `skin_${skins.length + 1}`,
+        name: `${commonPrefixes[i]} Mk.${(i % 5) + 1}`,
+        rarity: 'COMMON',
+        rarityLabel: '일반',
+        weight: 14,
+        swatch: `linear-gradient(135deg, ${hexStr(accCol)}, ${hexStr(bodyCol)})`,
+        body: bodyCol, bodyEmissive: bodyEm, accent: accCol, accentEmissive: accCol, cockpit: cockCol, glow: accCol, rainbow: false
+      });
+    }
+
+    // 희귀 (RARE) 30종 (#46 ~ #75)
+    const rareNames = [
+      '팬텀 스텔스', '로열 골드', '사이버 펑크', '나이트 호크', '블러드 문', '프로스트 바이트',
+      '썬더 볼트', '플라즈마 윙', '쉐도우 댄서', '네온 바이퍼', '크롬 엣지', '미드나잇 블루',
+      '솔라 플레어', '루나 이클립스', '에테르 드리프트', '매트릭스 코드', '볼텍스 X', '하이퍼 노바',
+      '레드 드래곤', '블루 피닉스', '그린 랜턴', '퍼플 헤이즈', '골든 이글', '실버 서퍼',
+      '다크 매터', '스타라이트', '문라이트', '선셋 블레이드', '오션 딥', '마그마 코어'
+    ];
+    for (let i = 0; i < 30; i++) {
+      const hue = (i * 41 + 190) % 360;
+      const compHue = (hue + 140) % 360;
+      const bodyCol = hslToHex(hue, 0.7, 0.14);
+      const bodyEm = hslToHex(hue, 0.8, 0.09);
+      const accCol = hslToHex(compHue, 0.95, 0.55);
+      const cockCol = hslToHex((compHue + 40) % 360, 1.0, 0.75);
+      skins.push({
+        num: skins.length + 1,
+        id: `skin_${skins.length + 1}`,
+        name: rareNames[i],
+        rarity: 'RARE',
+        rarityLabel: '희귀',
+        weight: 8,
+        swatch: `linear-gradient(135deg, ${hexStr(accCol)}, ${hexStr(bodyCol)})`,
+        body: bodyCol, bodyEmissive: bodyEm, accent: accCol, accentEmissive: accCol, cockpit: cockCol, glow: accCol, rainbow: false
+      });
+    }
+
+    // 전설 (LEGENDARY) 18종 (#76 ~ #93)
+    const legNames = [
+      '갤럭시 오로라', '셀레스티얼 윙', '인페르노 로드', '아크엔젤', '데몬 슬레이어', '퀀텀 제로',
+      '네뷸라 퀸', '스타더스트', '오메가 프라임', '알파 세타', '크로노스', '발키리',
+      '포세이돈', '제우스 썬더', '하데스 쉐도우', '아폴론 선', '아르테미스', '아테나 이지스'
+    ];
+    for (let i = 0; i < 18; i++) {
+      const hue = (i * 53 + 30) % 360;
+      const compHue = (hue + 180) % 360;
+      const bodyCol = hslToHex(hue, 0.85, 0.18);
+      const bodyEm = hslToHex(hue, 0.9, 0.14);
+      const accCol = hslToHex(compHue, 1.0, 0.58);
+      const cockCol = 0xffffff;
+      skins.push({
+        num: skins.length + 1,
+        id: `skin_${skins.length + 1}`,
+        name: legNames[i],
+        rarity: 'LEGENDARY',
+        rarityLabel: '전설',
+        weight: 3.5,
+        swatch: `linear-gradient(135deg, ${hexStr(accCol)}, ${hexStr(bodyCol)}, #ffd700)`,
+        body: bodyCol, bodyEmissive: bodyEm, accent: accCol, accentEmissive: accCol, cockpit: cockCol, glow: accCol, rainbow: false
+      });
+    }
+
+    // 신화 (MYTHIC) 7종 (#94 ~ #100) - 실시간 RGB 무지개 네온 발광 특수 효과
+    const mythicNames = [
+      '창세의 빛 제네시스', '무한차원 인피니티', '우주 지배자 코스모스',
+      '초월자 트랜센던스', '시간의 신 크로노매스터', '영원의 불사조 피닉스', '절대영도 앱솔루트'
+    ];
+    for (let i = 0; i < 7; i++) {
+      const hue = (i * 51) % 360;
+      const bodyCol = hslToHex(hue, 0.9, 0.22);
+      const accCol = hslToHex((hue + 120) % 360, 1.0, 0.6);
+      skins.push({
+        num: skins.length + 1,
+        id: `skin_${skins.length + 1}`,
+        name: mythicNames[i],
+        rarity: 'MYTHIC',
+        rarityLabel: '신화',
+        weight: 1.2,
+        swatch: 'linear-gradient(135deg, #ff2a6d, #ffd700, #00ff88, #00e5ff, #b84dff)',
+        body: bodyCol, bodyEmissive: bodyCol, accent: accCol, accentEmissive: accCol, cockpit: 0xffffff, glow: accCol, rainbow: true
+      });
+    }
+
+    return skins;
+  })();
+
+  // 드론 모델 생성 및 재질 참조 저장
+  const drone = new THREE.Group();
+  scene.add(drone);
+  const droneBodyMat = mat(0x182a4d, 0x07152d, 0.35);
+  const droneAccentMat = mat(0x25dfff, 0x00bfff, 1.1);
+  const droneCockpitMat = new THREE.MeshStandardMaterial({ color: 0x54eaff, metalness: 0.3, roughness: 0.12, transparent: true, opacity: 0.85 });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.34, 0.72), droneBodyMat);
+  drone.add(body);
+  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), droneCockpitMat);
+  cockpit.position.set(0, 0.22, -0.08);
+  cockpit.scale.set(1, 0.55, 1);
+  drone.add(cockpit);
+
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 5), droneAccentMat);
+  nose.rotation.x = Math.PI / 2;
+  nose.position.z = -0.55;
+  drone.add(nose);
+
+  const rotors = [];
+  for (const x of [-0.72, 0.72]) {
+    for (const z of [-0.48, 0.48]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.09, 0.12), droneBodyMat);
+      arm.position.set(x * 0.48, 0, z * 0.65);
+      drone.add(arm);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.13, 12), white);
+      hub.position.set(x, 0.08, z);
+      drone.add(hub);
+      const prop = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.025, 0.09), droneAccentMat);
+      prop.position.set(x, 0.17, z);
+      drone.add(prop);
+      rotors.push(prop);
+    }
+  }
+  const glow = new THREE.PointLight(0x00cfff, 4, 7);
+  glow.position.set(0, -0.3, 0.2);
+  drone.add(glow);
+
+  let activeSkinObj = DRONE_SKINS[0];
+
+  function applyDroneSkin(skinId) {
+    const skin = DRONE_SKINS.find(s => s.id === skinId) || DRONE_SKINS[0];
+    activeSkinObj = skin;
+    droneBodyMat.color.setHex(skin.body);
+    droneBodyMat.emissive.setHex(skin.bodyEmissive);
+    droneAccentMat.color.setHex(skin.accent);
+    droneAccentMat.emissive.setHex(skin.accentEmissive);
+    droneCockpitMat.color.setHex(skin.cockpit);
+    glow.color.setHex(skin.glow);
+  }
+
+  // 협곡 바닥, 그리드, 벽면
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x101a3b, metalness: 0.35, roughness: 0.75 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 260), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, -6, -85);
+  scene.add(floor);
+
+  const grid = new THREE.GridHelper(30, 30, 0x1d8cbd, 0x18305b);
+  grid.position.set(0, -5.97, -85);
+  grid.scale.z = 8.5;
+  scene.add(grid);
+
+  const wallMat = mat(0x14224a, 0x10285a, 0.45);
+  const wallStrips = [];
+  for (const side of [-1, 1]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 9, 260), wallMat);
+    wall.position.set(side * 15, -1.5, -85);
+    scene.add(wall);
+    for (let i = 0; i < 26; i++) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 3), cyan);
+      strip.position.set(side * 14.72, -1.2, -i * 10);
+      scene.add(strip);
+      wallStrips.push(strip);
+    }
+  }
+
+  const stars = new THREE.Group();
+  scene.add(stars);
+  for (let i = 0; i < 260; i++) {
+    const s = new THREE.Mesh(
+      new THREE.SphereGeometry(Math.random() * 0.045 + 0.015, 6, 6),
+      new THREE.MeshBasicMaterial({ color: i % 3 ? 0x83dfff : 0xb18aff })
+    );
+    s.position.set((Math.random() - 0.5) * 100, (Math.random() - 0.2) * 55, -Math.random() * 190);
+    stars.add(s);
+  }
+
+  /* ==========================================================================
+     3. 게임 상태 및 스테이지 관리 변수
+     ========================================================================== */
+  const MAX_LIVES = 3;
+  let lives = MAX_LIVES;
+  let invulnTimer = 0;
+
+  let currentStage = 1;
+  let stageLength = 400;
+  let stageDistance = 0;
+  let totalDistance = 0;
+  let stageRings = 0;
+  let targetRings = 5;
+  let totalRings = 0;
+  let energy = 100;
+  let boost = false;
+
+  let running = false;
+  let paused = false;
+  let over = false;
+
+  let obstacles = [];
+  let gates = [];
+  let heartItems = [];
+  let coinItems = [];
+  let archGates = [];
+
+  let nextSpawnDist = 35;
+  let stageHeartsSpawned = 0;
+  let heartSpawnDistMarks = [];
+  let goalSpawned = false;
+
+  const keys = {};
+  const $ = id => document.getElementById(id);
+
+  let best = 0;
+  let coins = 0;
+  let unlockedSkins = ['skin_1'];
+  let equippedSkin = 'skin_1';
+
+  try {
+    best = Number(localStorage.getItem('droneRunBest') || 0);
+    coins = Number(localStorage.getItem('droneRunCoins') || 0);
+    const savedSkins = JSON.parse(localStorage.getItem('droneRunUnlockedSkins100') || '["skin_1"]');
+    if (Array.isArray(savedSkins) && savedSkins.length > 0) unlockedSkins = savedSkins;
+    const savedEquipped = localStorage.getItem('droneRunEquippedSkin100');
+    if (savedEquipped && unlockedSkins.includes(savedEquipped)) equippedSkin = savedEquipped;
+  } catch (e) {}
+
+  $('best').textContent = best + 'm';
+  $('coins').textContent = '🪙 ' + coins;
+  applyDroneSkin(equippedSkin);
+
+  function saveUserData() {
+    try {
+      localStorage.setItem('droneRunBest', best);
+      localStorage.setItem('droneRunCoins', coins);
+      localStorage.setItem('droneRunUnlockedSkins100', JSON.stringify(unlockedSkins));
+      localStorage.setItem('droneRunEquippedSkin100', equippedSkin);
+    } catch (e) {}
+  }
+
+  function addCoins(amount) {
+    coins += amount;
+    $('coins').textContent = '🪙 ' + coins;
+    $('gachaCoinsDisplay').textContent = '🪙 ' + coins;
+    saveUserData();
+  }
+
+  function saveBestScore(score) {
+    best = Math.max(best, Math.floor(score));
+    $('best').textContent = best + 'm';
+    saveUserData();
+  }
+
+  function getStageConfig(stage) {
+    const themes = [
+      { name: 'NEON CANYON', bg: 0x050817, fog: 0x050817 },
+      { name: 'CYBER OVERDRIVE', bg: 0x0d061f, fog: 0x0d061f },
+      { name: 'CRIMSON SECTOR', bg: 0x1a0612, fog: 0x1a0612 },
+      { name: 'SOLAR ABYSS', bg: 0x140e04, fog: 0x140e04 },
+      { name: 'QUANTUM CORE', bg: 0x04161a, fog: 0x04161a }
+    ];
+    const theme = themes[(stage - 1) % themes.length];
+    const length = 400 + (stage - 1) * 150;
+    const spawnGap = Math.max(17, 29 - (stage - 1) * 1.8);
+    const approxTotalRings = Math.floor((length - 60) / spawnGap);
+    const reqRings = Math.min(approxTotalRings - 2, 5 + (stage - 1) * 3);
+
+    return {
+      name: theme.name,
+      bg: theme.bg,
+      fog: theme.fog,
+      length,
+      targetRings: Math.max(5, reqRings),
+      baseSpeed: Math.min(0.86, 0.36 + (stage - 1) * 0.06),
+      spawnGap,
+      obsCount: stage === 1 ? 1 : (stage <= 3 ? 2 : 3)
+    };
+  }
+
+  /* ==========================================================================
+     4. 3D 오브젝트 생성 함수
+     ========================================================================== */
+  function makeArchGate(z, type) {
+    const g = new THREE.Group();
+    g.position.set(0, 0, z);
+    const archMat = type === 'START' ? greenStart : gold;
+
+    const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 13, 1.2), archMat);
+    leftPillar.position.set(-13.5, 0.5, 0);
+    const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 13, 1.2), archMat);
+    rightPillar.position.set(13.5, 0.5, 0);
+    const topBeam = new THREE.Mesh(new THREE.BoxGeometry(28.5, 1.4, 1.4), archMat);
+    topBeam.position.set(0, 6.5, 0);
+
+    g.add(leftPillar, rightPillar, topBeam);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = type === 'START' ? '#00331a' : '#332200';
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.strokeStyle = type === 'START' ? '#00ff88' : '#ffd700';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, 504, 120);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 44px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = type === 'START'
+      ? `STAGE ${currentStage} START`
+      : `GOAL (RINGS ${targetRings}+)`;
+    ctx.fillText(label, 256, 64);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 3.5),
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })
+    );
+    sign.position.set(0, 4.3, 0);
+    g.add(sign);
+
+    g.userData = { type };
+    scene.add(g);
+    archGates.push(g);
+  }
+
+  function makeGate(z) {
+    const g = new THREE.Group();
+    g.position.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 5.5, z);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.1, 10, 36), cyan);
+    const inner = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.025, 6, 36), white);
+    g.add(ring, inner);
+    g.userData = { passed: false };
+    scene.add(g);
+    gates.push(g);
+  }
+
+  function makeObstacle(z, stage) {
+    const x = (Math.random() - 0.5) * 18;
+    const y = (Math.random() - 0.5) * 6.5;
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+
+    const geo = Math.random() > 0.5 ? new THREE.BoxGeometry(1.6, 1.6, 1.6) : new THREE.IcosahedronGeometry(1.1, 0);
+    const m = new THREE.Mesh(geo, orange);
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xffe0a0 }));
+    group.add(m, edge);
+
+    const moveSpeed = stage >= 2 && Math.random() < 0.35 ? (Math.random() > 0.5 ? 1 : -1) * (1.5 + stage * 0.4) : 0;
+
+    group.userData = {
+      spin: (Math.random() - 0.5) * 0.05,
+      moveSpeed,
+      hit: false
+    };
+    scene.add(group);
+    obstacles.push(group);
+  }
+
+  function makeHeartItem(z) {
+    const shape = new THREE.Shape();
+    const s = 0.065;
+    shape.moveTo(0, 0);
+    shape.bezierCurveTo(0, 3 * s, -5 * s, 5 * s, -9 * s, 1 * s);
+    shape.bezierCurveTo(-13 * s, -3 * s, -7 * s, -9 * s, 0, -14 * s);
+    shape.bezierCurveTo(7 * s, -9 * s, 13 * s, -3 * s, 9 * s, 1 * s);
+    shape.bezierCurveTo(5 * s, 5 * s, 0, 3 * s, 0, 0);
+
+    const extrudeSettings = { depth: 0.25, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.08, bevelThickness: 0.08 };
+    const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+    geo.center();
+
+    const group = new THREE.Group();
+    const mesh = new THREE.Mesh(geo, pinkHeart);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.03, 8, 24), white);
+    group.add(mesh, ring);
+
+    group.position.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 5, z);
+    group.userData = { collected: false };
+    scene.add(group);
+    heartItems.push(group);
+  }
+
+  function makeCoinItem(z, xOffset = null, yOffset = null) {
+    const group = new THREE.Group();
+    const coinGeo = new THREE.CylinderGeometry(0.65, 0.65, 0.16, 20);
+    coinGeo.rotateX(Math.PI / 2);
+    const coinMesh = new THREE.Mesh(coinGeo, gold);
+    const rimMesh = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.05, 8, 24), white);
+    group.add(coinMesh, rimMesh);
+
+    const x = xOffset !== null ? xOffset : (Math.random() - 0.5) * 15;
+    const y = yOffset !== null ? yOffset : (Math.random() - 0.5) * 5;
+    group.position.set(x, y, z);
+    group.userData = { collected: false };
+    scene.add(group);
+    coinItems.push(group);
+  }
+
+  /* ==========================================================================
+     5. UI 업데이트 및 알림 배너 함수
+     ========================================================================== */
+  function updateHeartsUI() {
+    const heartEls = $('heartsBox').querySelectorAll('.heart');
+    heartEls.forEach((el, idx) => {
+      if (idx < lives) el.classList.remove('lost');
+      else el.classList.add('lost');
     });
   }
 
-  // 신스웨이브 스타일 루프 BGM 시작
-  startBgm() {
-    if (this.isPlayingBgm) return;
-    this.init();
-    this.isPlayingBgm = true;
-    const bassLine = [110, 110, 130.81, 130.81, 146.83, 146.83, 98, 123.47];
-    const leadLine = [440, 0, 523.25, 659.25, 587.33, 0, 493.88, 392.00];
-
-    this.bgmTimer = setInterval(() => {
-      if (!this.bgmEnabled || this.masterVolume <= 0 || !this.isPlayingBgm) return;
-      if (this.ctx.state === 'suspended') this.ctx.resume();
-
-      const now = this.ctx.currentTime;
-      const idx = this.step % bassLine.length;
-
-      // 베이스 신스
-      const bOsc = this.ctx.createOscillator();
-      const bGain = this.ctx.createGain();
-      bOsc.type = 'sawtooth';
-      bOsc.frequency.setValueAtTime(bassLine[idx], now);
-      
-      // 로우패스 필터로 부드러운 네온 느낌 연출
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(420, now);
-
-      bGain.gain.setValueAtTime(0.11 * this.masterVolume, now);
-      bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      bOsc.connect(filter);
-      filter.connect(bGain);
-      bGain.connect(this.ctx.destination);
-      bOsc.start(now);
-      bOsc.stop(now + 0.23);
-
-      // 멜로디 신스
-      const leadFreq = leadLine[idx];
-      if (leadFreq > 0) {
-        const lOsc = this.ctx.createOscillator();
-        const lGain = this.ctx.createGain();
-        lOsc.type = 'triangle';
-        lOsc.frequency.setValueAtTime(leadFreq, now);
-        lGain.gain.setValueAtTime(0.07 * this.masterVolume, now);
-        lGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        lOsc.connect(lGain);
-        lGain.connect(this.ctx.destination);
-        lOsc.start(now);
-        lOsc.stop(now + 0.21);
-      }
-
-      this.step++;
-    }, 240);
-  }
-
-  stopBgm() {
-    this.isPlayingBgm = false;
-    if (this.bgmTimer) {
-      clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
+  function updateRingsUI() {
+    $('rings').textContent = `${stageRings} / ${targetRings}`;
+    const box = $('ringStatBox');
+    if (stageRings >= targetRings) {
+      box.classList.add('goal-met');
+      $('rings').style.color = '#00ff88';
+    } else {
+      box.classList.remove('goal-met');
+      $('rings').style.color = '#eef7ff';
     }
   }
-}
 
-const sound = new SoundEngine();
-
-/* ==========================================================================
-   2. Three.js 씬 및 드론 그래픽 구성
-   ========================================================================== */
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x050817);
-scene.fog = new THREE.Fog(0x050817, 25, 135);
-
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 250);
-camera.position.set(0, 4, 10);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.25;
-document.body.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0x9bdcff, 0x10102b, 2));
-const keyLight = new THREE.PointLight(0x28dfff, 45, 70);
-keyLight.position.set(0, 8, -15);
-scene.add(keyLight);
-
-const purple = new THREE.PointLight(0x784bff, 35, 60);
-purple.position.set(-12, 2, -35);
-scene.add(purple);
-
-const mat = (color, emissive = color, intensity = 0.25) =>
-  new THREE.MeshStandardMaterial({ color, metalness: 0.55, roughness: 0.28, emissive, emissiveIntensity: intensity });
-
-const cyan = mat(0x25dfff, 0x00bfff, 1.1);
-const dark = mat(0x182a4d, 0x07152d, 0.35);
-const white = mat(0xc8f5ff, 0x48dfff, 0.65);
-const orange = mat(0xffa52b, 0xff5500, 0.85);
-const gold = mat(0xffd700, 0xffaa00, 1.2);
-const greenStart = mat(0x00ff88, 0x00cc66, 1.1);
-const pinkHeart = mat(0xff2a6d, 0xff0055, 1.2);
-
-// 드론 모델 생성
-const drone = new THREE.Group();
-scene.add(drone);
-const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.34, 0.72), dark);
-drone.add(body);
-const cockpit = new THREE.Mesh(
-  new THREE.SphereGeometry(0.34, 20, 14),
-  new THREE.MeshStandardMaterial({ color: 0x54eaff, metalness: 0.3, roughness: 0.12, transparent: true, opacity: 0.85 })
-);
-cockpit.position.set(0, 0.22, -0.08);
-cockpit.scale.set(1, 0.55, 1);
-drone.add(cockpit);
-
-const nose = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 5), cyan);
-nose.rotation.x = Math.PI / 2;
-nose.position.z = -0.55;
-drone.add(nose);
-
-const rotors = [];
-for (const x of [-0.72, 0.72]) {
-  for (const z of [-0.48, 0.48]) {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.09, 0.12), dark);
-    arm.position.set(x * 0.48, 0, z * 0.65);
-    drone.add(arm);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.13, 12), white);
-    hub.position.set(x, 0.08, z);
-    drone.add(hub);
-    const prop = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.025, 0.09), cyan);
-    prop.position.set(x, 0.17, z);
-    drone.add(prop);
-    rotors.push(prop);
-  }
-}
-const glow = new THREE.PointLight(0x00cfff, 4, 7);
-glow.position.set(0, -0.3, 0.2);
-drone.add(glow);
-
-// 협곡 바닥, 그리드, 벽면
-const floorMat = new THREE.MeshStandardMaterial({ color: 0x101a3b, metalness: 0.35, roughness: 0.75 });
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 260), floorMat);
-floor.rotation.x = -Math.PI / 2;
-floor.position.set(0, -6, -85);
-scene.add(floor);
-
-const grid = new THREE.GridHelper(30, 30, 0x1d8cbd, 0x18305b);
-grid.position.set(0, -5.97, -85);
-grid.scale.z = 8.5;
-scene.add(grid);
-
-const wallMat = mat(0x14224a, 0x10285a, 0.45);
-const wallStrips = [];
-for (const side of [-1, 1]) {
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 9, 260), wallMat);
-  wall.position.set(side * 15, -1.5, -85);
-  scene.add(wall);
-  for (let i = 0; i < 26; i++) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 3), cyan);
-    strip.position.set(side * 14.72, -1.2, -i * 10);
-    scene.add(strip);
-    wallStrips.push(strip);
-  }
-}
-
-// 배경 별빛
-const stars = new THREE.Group();
-scene.add(stars);
-for (let i = 0; i < 260; i++) {
-  const s = new THREE.Mesh(
-    new THREE.SphereGeometry(Math.random() * 0.045 + 0.015, 6, 6),
-    new THREE.MeshBasicMaterial({ color: i % 3 ? 0x83dfff : 0xb18aff })
-  );
-  s.position.set((Math.random() - 0.5) * 100, (Math.random() - 0.2) * 55, -Math.random() * 190);
-  stars.add(s);
-}
-
-/* ==========================================================================
-   3. 게임 상태 및 스테이지 관리 변수
-   ========================================================================== */
-const MAX_LIVES = 3;
-let lives = MAX_LIVES;
-let invulnTimer = 0; // 피격 후 무적 시간
-
-let currentStage = 1;
-let stageLength = 400; // 스테이지 1 목표 거리 (스테이지마다 증가)
-let stageDistance = 0;
-let totalDistance = 0;
-let ringCount = 0;
-let energy = 100;
-let boost = false;
-
-let running = false;
-let paused = false;
-let over = false;
-
-let obstacles = [];
-let gates = [];
-let heartItems = [];
-let archGates = []; // 출발/도착 대형 게이트
-
-// 스테이지 내 오브젝트 생성 관리 변수
-let nextSpawnDist = 35;
-let stageHeartsSpawned = 0;
-let heartSpawnDistMarks = [];
-let goalSpawned = false;
-
-const keys = {};
-const $ = id => document.getElementById(id);
-let best = Number(localStorage.getItem('droneRunBest') || 0);
-$('best').textContent = best + 'm';
-
-// 스테이지 난이도 계산 함수
-function getStageConfig(stage) {
-  const themes = [
-    { name: 'NEON CANYON', bg: 0x050817, fog: 0x050817 },
-    { name: 'CYBER OVERDRIVE', bg: 0x0d061f, fog: 0x0d061f },
-    { name: 'CRIMSON SECTOR', bg: 0x1a0612, fog: 0x1a0612 },
-    { name: 'SOLAR ABYSS', bg: 0x140e04, fog: 0x140e04 },
-    { name: 'QUANTUM CORE', bg: 0x04161a, fog: 0x04161a }
-  ];
-  const theme = themes[(stage - 1) % themes.length];
-  return {
-    name: theme.name,
-    bg: theme.bg,
-    fog: theme.fog,
-    // 스테이지가 올라갈수록 길어짐 (400m -> 550m -> 700m ...)
-    length: 400 + (stage - 1) * 150,
-    // 초반은 여유롭고 스테이지가 올라갈수록 빨라짐
-    baseSpeed: Math.min(0.88, 0.36 + (stage - 1) * 0.065),
-    // 오브젝트 간격 (스테이지가 올라갈수록 촘촘해짐)
-    spawnGap: Math.max(16, 30 - (stage - 1) * 2.2),
-    // 한 번에 나오는 장애물 개수 (초반엔 1개, 갈수록 2~3개)
-    obsCount: stage === 1 ? 1 : (stage <= 3 ? 2 : 3)
-  };
-}
-
-/* ==========================================================================
-   4. 3D 오브젝트 생성 함수 (출발/도착 아치, 링, 장애물, 하트 아이템)
-   ========================================================================== */
-// 출발 / 도착 대형 게이트 아치 생성
-function makeArchGate(z, type) {
-  const g = new THREE.Group();
-  g.position.set(0, 0, z);
-  const archMat = type === 'START' ? greenStart : gold;
-
-  // 좌우 기둥 및 상단 빔
-  const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 13, 1.2), archMat);
-  leftPillar.position.set(-13.5, 0.5, 0);
-  const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 13, 1.2), archMat);
-  rightPillar.position.set(13.5, 0.5, 0);
-  const topBeam = new THREE.Mesh(new THREE.BoxGeometry(28.5, 1.4, 1.4), archMat);
-  topBeam.position.set(0, 6.5, 0);
-
-  g.add(leftPillar, rightPillar, topBeam);
-
-  // 텍스트 배너 텍스처 생성
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = type === 'START' ? '#00331a' : '#332200';
-  ctx.fillRect(0, 0, 512, 128);
-  ctx.strokeStyle = type === 'START' ? '#00ff88' : '#ffd700';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(4, 4, 504, 120);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 48px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const label = type === 'START' ? `STAGE ${currentStage} START` : `STAGE ${currentStage} GOAL!`;
-  ctx.fillText(label, 256, 64);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  const sign = new THREE.Mesh(
-    new THREE.PlaneGeometry(14, 3.5),
-    new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })
-  );
-  sign.position.set(0, 4.3, 0);
-  g.add(sign);
-
-  g.userData = { type };
-  scene.add(g);
-  archGates.push(g);
-}
-
-// 통과 링 생성
-function makeGate(z) {
-  const g = new THREE.Group();
-  g.position.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 5.5, z);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.1, 10, 36), cyan);
-  const inner = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.025, 6, 36), white);
-  g.add(ring, inner);
-  g.userData = { passed: false };
-  scene.add(g);
-  gates.push(g);
-}
-
-// 장애물 생성 (스테이지 난이도에 따라 이동 장애물 포함)
-function makeObstacle(z, stage) {
-  const x = (Math.random() - 0.5) * 18;
-  const y = (Math.random() - 0.5) * 6.5;
-  const group = new THREE.Group();
-  group.position.set(x, y, z);
-
-  const geo = Math.random() > 0.5 ? new THREE.BoxGeometry(1.6, 1.6, 1.6) : new THREE.IcosahedronGeometry(1.1, 0);
-  const m = new THREE.Mesh(geo, orange);
-  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xffe0a0 }));
-  group.add(m, edge);
-
-  // 스테이지 2부터 일부 장애물이 좌우로 움직임
-  const moveSpeed = stage >= 2 && Math.random() < 0.35 ? (Math.random() > 0.5 ? 1 : -1) * (1.5 + stage * 0.4) : 0;
-
-  group.userData = {
-    spin: (Math.random() - 0.5) * 0.05,
-    moveSpeed,
-    hit: false
-  };
-  scene.add(group);
-  obstacles.push(group);
-}
-
-// 하트 회복 아이템 생성 (3D 입체 하트 모양)
-function makeHeartItem(z) {
-  const shape = new THREE.Shape();
-  const s = 0.065;
-  shape.moveTo(0, 0);
-  shape.bezierCurveTo(0, 3 * s, -5 * s, 5 * s, -9 * s, 1 * s);
-  shape.bezierCurveTo(-13 * s, -3 * s, -7 * s, -9 * s, 0, -14 * s);
-  shape.bezierCurveTo(7 * s, -9 * s, 13 * s, -3 * s, 9 * s, 1 * s);
-  shape.bezierCurveTo(5 * s, 5 * s, 0, 3 * s, 0, 0);
-
-  const extrudeSettings = { depth: 0.25, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.08, bevelThickness: 0.08 };
-  const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
-  geo.center();
-
-  const group = new THREE.Group();
-  const mesh = new THREE.Mesh(geo, pinkHeart);
-  // 하트 외곽선 빛 효과
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.03, 8, 24), white);
-  group.add(mesh, ring);
-
-  group.position.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 5, z);
-  group.userData = { collected: false };
-  scene.add(group);
-  heartItems.push(group);
-}
-
-/* ==========================================================================
-   5. UI 업데이트 및 알림 배너 함수
-   ========================================================================== */
-function updateHeartsUI() {
-  const heartEls = $('heartsBox').querySelectorAll('.heart');
-  heartEls.forEach((el, idx) => {
-    if (idx < lives) el.classList.remove('lost');
-    else el.classList.add('lost');
-  });
-}
-
-function showBanner(text, color = '#71edff') {
-  const b = $('banner');
-  b.textContent = text;
-  b.style.color = color;
-  b.classList.add('show');
-  clearTimeout(b._timer);
-  b._timer = setTimeout(() => b.classList.remove('show'), 1800);
-}
-
-function triggerHitFlash() {
-  const f = $('flashOverlay');
-  f.style.opacity = '1';
-  setTimeout(() => { f.style.opacity = '0'; }, 220);
-}
-
-function clearEntities() {
-  obstacles.forEach(o => scene.remove(o));
-  gates.forEach(g => scene.remove(g));
-  heartItems.forEach(h => scene.remove(h));
-  archGates.forEach(a => scene.remove(a));
-  obstacles = [];
-  gates = [];
-  heartItems = [];
-  archGates = [];
-}
-
-/* ==========================================================================
-   6. 스테이지 초기화 및 진행 제어
-   ========================================================================== */
-function setupStage(stageNum, resetAll = false) {
-  clearEntities();
-  currentStage = stageNum;
-  const cfg = getStageConfig(currentStage);
-
-  // 배경 테마 변경
-  scene.background.setHex(cfg.bg);
-  scene.fog.color.setHex(cfg.fog);
-
-  if (resetAll) {
-    lives = MAX_LIVES;
-    totalDistance = 0;
-    ringCount = 0;
-    energy = 100;
+  function showBanner(text, color = '#71edff') {
+    const b = $('banner');
+    b.textContent = text;
+    b.style.color = color;
+    b.classList.add('show');
+    clearTimeout(b._timer);
+    b._timer = setTimeout(() => b.classList.remove('show'), 2000);
   }
 
-  stageLength = cfg.length;
-  stageDistance = 0;
-  invulnTimer = 0;
-  goalSpawned = false;
-  stageHeartsSpawned = 0;
-
-  // 스테이지당 하트 2개가 확정적으로 등장하도록 거리 구간 설정 (약 32% 지점, 68% 지점)
-  heartSpawnDistMarks = [
-    stageLength * (0.28 + Math.random() * 0.08),
-    stageLength * (0.64 + Math.random() * 0.08)
-  ];
-
-  drone.position.set(0, 0, 0);
-  drone.rotation.set(0, 0, 0);
-  drone.visible = true;
-
-  // 출발 게이트 배치
-  makeArchGate(-18, 'START');
-
-  // 초기 전방 오브젝트 미리 배치
-  nextSpawnDist = 45;
-  while (nextSpawnDist < 170 && nextSpawnDist < stageLength - 30) {
-    spawnPatternAtZ(-nextSpawnDist, cfg);
-    nextSpawnDist += cfg.spawnGap;
+  function triggerHitFlash() {
+    const f = $('flashOverlay');
+    f.style.opacity = '1';
+    setTimeout(() => { f.style.opacity = '0'; }, 220);
   }
 
-  // HUD 갱신
-  $('stageBadge').textContent = `STAGE ${currentStage} · ${cfg.name}`;
-  $('distance').textContent = `0 / ${stageLength}m`;
-  $('rings').textContent = ringCount;
-  $('barFill').style.width = energy + '%';
-  $('stageFill').style.width = '0%';
-  updateHeartsUI();
-
-  showBanner(`STAGE ${currentStage} START!`);
-}
-
-// 특정 Z 위치에 링 + 장애물 패턴 생성
-function spawnPatternAtZ(zPos, cfg) {
-  makeGate(zPos);
-  for (let i = 0; i < cfg.obsCount; i++) {
-    makeObstacle(zPos - cfg.spawnGap * 0.45 - i * 4, currentStage);
+  function clearEntities() {
+    obstacles.forEach(o => scene.remove(o));
+    gates.forEach(g => scene.remove(g));
+    heartItems.forEach(h => scene.remove(h));
+    coinItems.forEach(c => scene.remove(c));
+    archGates.forEach(a => scene.remove(a));
+    obstacles = [];
+    gates = [];
+    heartItems = [];
+    coinItems = [];
+    archGates = [];
   }
-}
 
-function startNewGame() {
-  $('message').style.display = 'none';
-  $('pauseModal').style.display = 'none';
-  paused = false;
-  over = false;
-  running = true;
-  setupStage(1, true);
-  sound.startBgm();
-}
-
-function startNextStage() {
-  $('message').style.display = 'none';
-  paused = false;
-  over = false;
-  running = true;
-  setupStage(currentStage + 1, false);
-}
-
-// 스테이지 클리어 처리
-function completeStage() {
-  running = false;
-  sound.playClear();
-  best = Math.max(best, Math.floor(totalDistance));
-  localStorage.setItem('droneRunBest', best);
-  $('best').textContent = best + 'm';
-
-  const nextCfg = getStageConfig(currentStage + 1);
-  $('message').innerHTML = `
-    <h1>STAGE ${currentStage} CLEAR!</h1>
-    <p>축하합니다! 도착 게이트를 무사히 통과했습니다.<br>
-    누적 비행 거리: <b>${Math.floor(totalDistance)}m</b> &nbsp;|&nbsp; 통과 링: <b>${ringCount}개</b></p>
-    <p style="background:#0d1d40; padding:12px; border-radius:12px; font-size:13px; color:#71edff;">
-      다음 구역: <b>STAGE ${currentStage + 1} (${nextCfg.name})</b><br>
-      목표 거리: <b>${nextCfg.length}m</b> (난이도 상승!)
-    </p>
-    <button id="nextStageBtn" style="width:100%">다음 스테이지 출발 →</button>
-  `;
-  $('message').style.display = 'block';
-  $('nextStageBtn').onclick = startNextStage;
-}
-
-// 게임 오버 처리
-function endGame(reason = '드론이 파괴되었습니다!') {
-  running = false;
-  over = true;
-  sound.stopBgm();
-  best = Math.max(best, Math.floor(totalDistance));
-  localStorage.setItem('droneRunBest', best);
-  $('best').textContent = best + 'm';
-
-  $('message').innerHTML = `
-    <h1 style="color:#ff4b6e; text-shadow:0 0 20px #ff2a6d;">비행 종료!</h1>
-    <p>${reason}<br>
-    도달 스테이지: <b>STAGE ${currentStage}</b><br>
-    총 비행 거리: <b>${Math.floor(totalDistance)}m</b> &nbsp;|&nbsp; 통과 링: <b>${ringCount}개</b><br>
-    최고 기록: <b>${best}m</b></p>
-    <button id="restartBtn" style="width:100%">처음부터 다시 비행하기</button>
-  `;
-  $('message').style.display = 'block';
-  $('restartBtn').onclick = startNewGame;
-}
-
-/* ==========================================================================
-   7. ESC 일시정지 및 설정 메뉴 컨트롤
-   ========================================================================== */
-function togglePause() {
-  if (!running && !paused) return; // 메인 화면이나 결과 화면에서는 동작 안 함
-  paused = !paused;
-  if (paused) {
-    $('pauseTitle').textContent = '일시정지';
-    $('pauseMainView').style.display = 'flex';
-    $('settingsView').style.display = 'none';
-    $('pauseModal').style.display = 'block';
-  } else {
-    $('pauseModal').style.display = 'none';
-  }
-}
-
-$('escBtn').onclick = togglePause;
-$('resumeBtn').onclick = () => { paused = false; $('pauseModal').style.display = 'none'; };
-$('restartFromPauseBtn').onclick = () => startNewGame();
-
-$('openSettingsBtn').onclick = () => {
-  $('pauseTitle').textContent = '사운드 설정';
-  $('pauseMainView').style.display = 'none';
-  $('settingsView').style.display = 'block';
-};
-
-$('backToPauseBtn').onclick = () => {
-  $('pauseTitle').textContent = '일시정지';
-  $('settingsView').style.display = 'none';
-  $('pauseMainView').style.display = 'flex';
-};
-
-$('quitBtn').onclick = () => {
-  paused = false;
-  running = false;
-  over = false;
-  sound.stopBgm();
-  $('pauseModal').style.display = 'none';
-  clearEntities();
-  drone.position.set(0, 0, 0);
-  drone.visible = true;
-
-  $('message').innerHTML = `
-    <h1>DRONE RUN</h1>
-    <p>게임이 종료되어 메인 화면으로 돌아왔습니다.<br>언제든 다시 비행을 시작할 수 있습니다!</p>
-    <button id="start" style="width:100%">비행 시작</button>
-  `;
-  $('message').style.display = 'block';
-  $('start').onclick = startNewGame;
-};
-
-// 설정 UI 이벤트 바인딩
-$('bgmToggle').onchange = e => {
-  sound.bgmEnabled = e.target.checked;
-  if (sound.bgmEnabled && running) sound.startBgm();
-};
-$('sfxToggle').onchange = e => {
-  sound.sfxEnabled = e.target.checked;
-};
-$('volSlider').oninput = e => {
-  const val = Number(e.target.value);
-  sound.masterVolume = val / 100;
-  $('volLabel').textContent = val + '%';
-};
-
-$('start').onclick = startNewGame;
-
-addEventListener('keydown', e => {
-  if (e.code === 'Escape') {
-    e.preventDefault();
-    togglePause();
-    return;
-  }
-  keys[e.code] = true;
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-    e.preventDefault();
-  }
-});
-addEventListener('keyup', e => { keys[e.code] = false; });
-
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-
-/* ==========================================================================
-   8. 메인 애니메이션 및 물리 루프
-   ========================================================================== */
-function hitSphere(a, b, r) {
-  return a.distanceTo(b) < r;
-}
-
-const clock = new THREE.Clock();
-
-function animate() {
-  requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.04);
-
-  if (running && !paused) {
+  /* ==========================================================================
+     6. 스테이지 초기화 및 진행 제어
+     ========================================================================== */
+  function setupStage(stageNum, resetAll = false) {
+    clearEntities();
+    currentStage = stageNum;
     const cfg = getStageConfig(currentStage);
 
-    // 부스트 및 에너지 계산
-    boost = !!keys.Space && energy > 1;
-    if (boost) energy = Math.max(0, energy - 36 * dt);
-    else energy = Math.min(100, energy + 14 * dt);
+    scene.background.setHex(cfg.bg);
+    scene.fog.color.setHex(cfg.fog);
 
-    const currentSpeed = cfg.baseSpeed + (boost ? 0.28 : 0);
-    const moveStep = currentSpeed * 30 * dt;
-
-    // 드론 상하좌우 이동
-    const dx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
-    const dy = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
-
-    drone.position.x = THREE.MathUtils.clamp(drone.position.x + dx * 10 * dt, -12.5, 12.5);
-    drone.position.y = THREE.MathUtils.clamp(drone.position.y + dy * 8.5 * dt, -4.8, 5.5);
-    drone.rotation.z = THREE.MathUtils.lerp(drone.rotation.z, -dx * 0.3, 0.14);
-    drone.rotation.x = THREE.MathUtils.lerp(drone.rotation.x, dy * 0.16, 0.12);
-
-    rotors.forEach(p => { p.rotation.y += dt * (boost ? 55 : 35); });
-    drone.position.y += Math.sin(performance.now() * 0.005) * 0.002;
-
-    // 피격 무적 시간 깜빡임 처리
-    if (invulnTimer > 0) {
-      invulnTimer -= dt;
-      drone.visible = Math.floor(invulnTimer * 16) % 2 === 0;
-      if (invulnTimer <= 0) drone.visible = true;
+    if (resetAll) {
+      lives = MAX_LIVES;
+      totalDistance = 0;
+      totalRings = 0;
+      energy = 100;
     }
 
-    // 거리 갱신
-    stageDistance += moveStep;
-    totalDistance += moveStep;
+    stageLength = cfg.length;
+    targetRings = cfg.targetRings;
+    stageRings = 0;
+    stageDistance = 0;
+    invulnTimer = 0;
+    goalSpawned = false;
+    stageHeartsSpawned = 0;
 
-    $('distance').textContent = `${Math.min(stageLength, Math.floor(stageDistance))} / ${stageLength}m`;
-    $('rings').textContent = ringCount;
-    $('barFill').style.width = energy + '%';
-    $('stageFill').style.width = Math.min(100, (stageDistance / stageLength) * 100) + '%';
+    heartSpawnDistMarks = [
+      stageLength * (0.28 + Math.random() * 0.08),
+      stageLength * (0.64 + Math.random() * 0.08)
+    ];
 
-    // 1) 전방 오브젝트 동적 생성 (도착 게이트 전까지만 생성)
-    const lookAheadDist = stageDistance + 170;
-    while (nextSpawnDist < lookAheadDist && nextSpawnDist < stageLength - 22) {
-      const spawnZ = -(nextSpawnDist - stageDistance);
-      spawnPatternAtZ(spawnZ, cfg);
+    drone.position.set(0, 0, 0);
+    drone.rotation.set(0, 0, 0);
+    drone.visible = true;
+
+    makeArchGate(-18, 'START');
+
+    nextSpawnDist = 42;
+    while (nextSpawnDist < 170 && nextSpawnDist < stageLength - 28) {
+      spawnPatternAtZ(-nextSpawnDist, cfg);
       nextSpawnDist += cfg.spawnGap;
     }
 
-    // 2) 스테이지당 하트 아이템 2개 확정 생성
-    while (stageHeartsSpawned < 2 && lookAheadDist >= heartSpawnDistMarks[stageHeartsSpawned]) {
-      const spawnZ = -(heartSpawnDistMarks[stageHeartsSpawned] - stageDistance);
-      makeHeartItem(spawnZ);
-      stageHeartsSpawned++;
+    $('stageBadge').textContent = `STAGE ${currentStage} · ${cfg.name}`;
+    $('distance').textContent = `0 / ${stageLength}m`;
+    $('barFill').style.width = energy + '%';
+    $('stageFill').style.width = '0%';
+    updateHeartsUI();
+    updateRingsUI();
+
+    sound.playStart();
+    showBanner(`STAGE ${currentStage} · 목표 링 ${targetRings}개!`);
+  }
+
+  function spawnPatternAtZ(zPos, cfg) {
+    makeGate(zPos);
+    for (let i = 0; i < cfg.obsCount; i++) {
+      makeObstacle(zPos - cfg.spawnGap * 0.45 - i * 4, currentStage);
     }
-
-    // 3) 도착 지점(GOAL) 대형 게이트 생성
-    if (!goalSpawned && lookAheadDist >= stageLength) {
-      const goalZ = -(stageLength - stageDistance);
-      makeArchGate(goalZ, 'GOAL');
-      goalSpawned = true;
-    }
-
-    // 벽면 네온 스트립 스크롤 효과
-    wallStrips.forEach(s => {
-      s.position.z += moveStep;
-      if (s.position.z > 10) s.position.z -= 260;
-    });
-
-    // 출발/도착 아치 이동 및 통과 판정
-    for (let i = archGates.length - 1; i >= 0; i--) {
-      const a = archGates[i];
-      a.position.z += moveStep;
-      if (a.userData.type === 'GOAL' && a.position.z >= 0) {
-        completeStage();
-        break;
-      }
-      if (a.position.z > 15) {
-        scene.remove(a);
-        archGates.splice(i, 1);
-      }
-    }
-
-    // 장애물 이동 및 충돌 판정 (하트 1개 감소)
-    for (let i = obstacles.length - 1; i >= 0; i--) {
-      const o = obstacles[i];
-      o.position.z += moveStep;
-      o.rotation.x += o.userData.spin;
-      o.rotation.y += 0.015;
-
-      // 좌우 움직이는 장애물 처리
-      if (o.userData.moveSpeed !== 0) {
-        o.position.x += o.userData.moveSpeed * dt;
-        if (Math.abs(o.position.x) > 11.5) o.userData.moveSpeed *= -1;
-      }
-
-      if (!o.userData.hit && hitSphere(drone.position, o.position, 1.45)) {
-        o.userData.hit = true;
-        if (invulnTimer <= 0) {
-          lives--;
-          updateHeartsUI();
-          sound.playHit();
-          triggerHitFlash();
-
-          if (lives <= 0) {
-            endGame('장애물과 충돌하여 모든 하트를 잃었습니다!');
-            break;
-          } else {
-            invulnTimer = 1.4; // 1.4초간 연속 피격 방지 무적
-            showBanner(`⚠️ 충돌! 남은 하트 ${lives}개`, '#ff4b6e');
-          }
-        }
-      }
-
-      if (o.position.z > 6) {
-        scene.remove(o);
-        obstacles.splice(i, 1);
-      }
-    }
-
-    // 통과 링 이동 및 획득 판정
-    for (let i = gates.length - 1; i >= 0; i--) {
-      const g = gates[i];
-      g.position.z += moveStep;
-      g.rotation.z += dt * 0.6;
-
-      if (!g.userData.passed && Math.abs(g.position.z - drone.position.z) < 1.2) {
-        if (hitSphere(drone.position, g.position, 1.75)) {
-          g.userData.passed = true;
-          ringCount++;
-          energy = Math.min(100, energy + 15); // 링 통과 시 부스트 에너지 보너스
-          sound.playRing();
-          g.visible = false;
-        }
-      }
-
-      if (g.position.z > 6) {
-        scene.remove(g);
-        gates.splice(i, 1);
-      }
-    }
-
-    // 하트 아이템 이동 및 획득 판정
-    for (let i = heartItems.length - 1; i >= 0; i--) {
-      const h = heartItems[i];
-      h.position.z += moveStep;
-      h.rotation.y += dt * 2.5;
-
-      if (!h.userData.collected && hitSphere(drone.position, h.position, 1.65)) {
-        h.userData.collected = true;
-        sound.playHeart();
-        if (lives < MAX_LIVES) {
-          lives++;
-          updateHeartsUI();
-          showBanner('❤️ 하트 회복! (+1 LIFE)', '#ff6b9d');
-        } else {
-          energy = 100;
-          showBanner('❤️ 최대 체력! 에너지 100% 충전', '#ff6b9d');
-        }
-        scene.remove(h);
-        heartItems.splice(i, 1);
-        continue;
-      }
-
-      if (h.position.z > 6) {
-        scene.remove(h);
-        heartItems.splice(i, 1);
+    if (Math.random() < 0.72) {
+      const cx = (Math.random() - 0.5) * 14;
+      const cy = (Math.random() - 0.5) * 4.5;
+      const count = Math.random() < 0.45 ? 3 : 1;
+      for (let c = 0; c < count; c++) {
+        makeCoinItem(zPos - 6 - c * 3.5, cx, cy);
       }
     }
   }
 
-  // 카메라 팔로우 및 렌더링
-  camera.position.x = THREE.MathUtils.lerp(camera.position.x, drone.position.x * 0.25, 0.05);
-  camera.position.y = THREE.MathUtils.lerp(camera.position.y, 4 + drone.position.y * 0.2, 0.05);
-  camera.lookAt(drone.position.x * 0.15, drone.position.y * 0.2, -14);
-  stars.rotation.y += 0.00012;
-  renderer.render(scene, camera);
-}
+  function startNewGame() {
+    sound.playClick();
+    $('message').style.display = 'none';
+    $('pauseModal').style.display = 'none';
+    $('gachaModal').style.display = 'none';
+    paused = false;
+    over = false;
+    running = true;
+    setupStage(1, true);
+    sound.startBgm();
+  }
 
-animate();
+  function retryCurrentStage() {
+    sound.playClick();
+    $('message').style.display = 'none';
+    paused = false;
+    over = false;
+    running = true;
+    lives = Math.max(1, lives);
+    setupStage(currentStage, false);
+  }
+
+  function startNextStage() {
+    sound.playClick();
+    $('message').style.display = 'none';
+    paused = false;
+    over = false;
+    running = true;
+    setupStage(currentStage + 1, false);
+  }
+
+  function handleGoalReached() {
+    running = false;
+    saveBestScore(totalDistance);
+
+    if (stageRings >= targetRings) {
+      const clearBonus = 15;
+      addCoins(clearBonus);
+      sound.playClear();
+      const nextCfg = getStageConfig(currentStage + 1);
+      $('message').innerHTML = `
+        <h1>STAGE ${currentStage} CLEAR!</h1>
+        <p>목표 링 개수를 달성하고 도착 게이트를 통과했습니다!<br>
+        스테이지 링: <b style="color:#00ff88">${stageRings} / ${targetRings}개</b> &nbsp;|&nbsp; 클리어 보너스: <b style="color:#ffd700">+${clearBonus} 코인</b></p>
+        <p style="background:#0d1d40; padding:12px; border-radius:12px; font-size:13px; color:#71edff;">
+          다음 구역: <b>STAGE ${currentStage + 1} (${nextCfg.name})</b><br>
+          비행 거리: <b>${nextCfg.length}m</b> &nbsp;|&nbsp; 목표 링: <b>${nextCfg.targetRings}개</b>
+        </p>
+        <div class="btn-group">
+          <button id="nextStageBtn" style="width:100%">다음 스테이지 출발 →</button>
+          <button id="openGachaClearBtn" class="gold-btn" style="width:100%">🛸 드론 가챠 / 스킨 상점 (🪙 ${coins})</button>
+        </div>
+      `;
+      $('message').style.display = 'block';
+      $('nextStageBtn').onclick = startNextStage;
+      $('openGachaClearBtn').onclick = () => openGachaModal('message');
+    } else {
+      sound.playFailStage();
+      const shortage = targetRings - stageRings;
+      $('message').innerHTML = `
+        <h1 style="color:#ffbe0b; text-shadow:0 0 20px #ff9500;">목표 링 부족!</h1>
+        <p>도착 지점에 도달했지만 링이 <b>${shortage}개</b> 부족합니다.<br>
+        획득 링: <b style="color:#ff4b6e">${stageRings} / ${targetRings}개</b></p>
+        <p style="background:#0d1d40; padding:12px; border-radius:12px; font-size:13px;">
+          스테이지를 통과하려면 링을 <b>${targetRings}개 이상</b> 통과해야 합니다!
+        </p>
+        <div class="btn-group">
+          <button id="retryStageBtn">↻ STAGE ${currentStage} 다시 도전하기</button>
+          <button id="restartFromFailBtn" class="secondary">처음(STAGE 1)부터 시작</button>
+        </div>
+      `;
+      $('message').style.display = 'block';
+      $('retryStageBtn').onclick = retryCurrentStage;
+      $('restartFromFailBtn').onclick = startNewGame;
+    }
+  }
+
+  function endGame(reason = '드론이 파괴되었습니다!') {
+    running = false;
+    over = true;
+    sound.stopBgm();
+    sound.playGameOver();
+    saveBestScore(totalDistance);
+
+    $('message').innerHTML = `
+      <h1 style="color:#ff4b6e; text-shadow:0 0 20px #ff2a6d;">비행 종료!</h1>
+      <p>${reason}<br>
+      도달 스테이지: <b>STAGE ${currentStage}</b> (링 ${stageRings}/${targetRings})<br>
+      총 비행 거리: <b>${Math.floor(totalDistance)}m</b> &nbsp;|&nbsp; 보유 코인: <b style="color:#ffd700">🪙 ${coins}</b><br>
+      최고 기록: <b>${best}m</b></p>
+      <div class="btn-group">
+        <button id="restartBtn" style="width:100%">처음부터 다시 비행하기</button>
+        <button id="openGachaOverBtn" class="gold-btn" style="width:100%">🛸 드론 가챠 / 스킨 상점</button>
+      </div>
+    `;
+    $('message').style.display = 'block';
+    $('restartBtn').onclick = startNewGame;
+    $('openGachaOverBtn').onclick = () => openGachaModal('message');
+  }
+
+  /* ==========================================================================
+     6-2. 드론 가챠 및 스킨 격납고 (100종) 로직
+     ========================================================================== */
+  let gachaReturnTarget = 'message';
+  let wasRunningBeforeGacha = false;
+  let currentSkinFilter = 'ALL';
+  const GACHA_COST = 30;
+  const GACHA_10_COST = 270;
+// ... existing code ... -->
+  function openGachaModal(returnModalId) {
+    sound.playClick();
+    gachaReturnTarget = returnModalId;
+    if (returnModalId === 'HUD') {
+      wasRunningBeforeGacha = running && !paused;
+      if (wasRunningBeforeGacha) paused = true;
+    } else if (returnModalId && $(returnModalId)) {
+      $(returnModalId).style.display = 'none';
+    }
+    $('gachaResultMsg').textContent = '코인을 사용해 100종의 드론 스킨을 수집하세요! (중복 시 15코인 환급)';
+    renderSkinGrid();
+    $('gachaModal').style.display = 'block';
+  }
+
+  function closeGachaModal() {
+    sound.playClick();
+    $('gachaModal').style.display = 'none';
+    if (gachaReturnTarget === 'HUD') {
+      if (wasRunningBeforeGacha) {
+        paused = false;
+        wasRunningBeforeGacha = false;
+      }
+    } else if (gachaReturnTarget && $(gachaReturnTarget)) {
+      $(gachaReturnTarget).style.display = 'block';
+    }
+  }
+
+  $('hudGachaBtn').onclick = () => {
+    if ($('gachaModal').style.display === 'block') {
+      closeGachaModal();
+      return;
+    }
+    if ($('message').style.display !== 'none') {
+      openGachaModal('message');
+    } else if ($('pauseModal').style.display !== 'none') {
+      openGachaModal('pauseModal');
+    } else {
+      openGachaModal('HUD');
+    }
+  };
+  $('openGachaMainBtn').onclick = () => openGachaModal('message');
+  $('openGachaPauseBtn').onclick = () => openGachaModal('pauseModal');
+  $('closeGachaBtn').onclick = closeGachaModal;
+  $('closeGachaXBtn').onclick = closeGachaModal;
+
+  $('pullGachaBtn').onclick = () => {
+    if (coins < GACHA_COST) {
+      $('gachaResultMsg').textContent = '❌ 코인이 부족합니다! (30 코인 필요)';
+      return;
+    }
+
+    addCoins(-GACHA_COST);
+    sound.playGacha();
+    const picked = rollOneSkin();
+
+    if (!unlockedSkins.includes(picked.id)) {
+      unlockedSkins.push(picked.id);
+      equippedSkin = picked.id;
+      applyDroneSkin(equippedSkin);
+      saveUserData();
+      $('gachaResultMsg').innerHTML = `🎉 신규 획득! <b style="color:#00ff88;">[#${String(picked.num).padStart(3, '0')} ${picked.rarityLabel} · ${picked.name}]</b> 자동 장착!`;
+    } else {
+      const refund = 15;
+      addCoins(refund);
+      $('gachaResultMsg').innerHTML = `💫 중복 당첨: <b>[#${String(picked.num).padStart(3, '0')} ${picked.rarityLabel} · ${picked.name}]</b> → <b style="color:#ffd700;">+${refund} 코인 환급!</b>`;
+    }
+    renderSkinGrid();
+  };
+
+  $('pullGacha10Btn').onclick = () => {
+    if (coins < GACHA_10_COST) {
+      $('gachaResultMsg').textContent = '❌ 코인이 부족합니다! (10회 연속 뽑기 270 코인 필요)';
+      return;
+    }
+
+    addCoins(-GACHA_10_COST);
+    sound.playGacha();
+
+    let newCount = 0;
+    let totalRefund = 0;
+    let bestPicked = null;
+    const rarityOrder = { COMMON: 1, RARE: 2, LEGENDARY: 3, MYTHIC: 4 };
+
+    for (let i = 0; i < 10; i++) {
+      const picked = rollOneSkin();
+      if (!bestPicked || rarityOrder[picked.rarity] > rarityOrder[bestPicked.rarity]) {
+        bestPicked = picked;
+      }
+      if (!unlockedSkins.includes(picked.id)) {
+        unlockedSkins.push(picked.id);
+        newCount++;
+      } else {
+        totalRefund += 15;
+      }
+    }
+
+    if (totalRefund > 0) addCoins(totalRefund);
+    if (bestPicked) {
+      equippedSkin = bestPicked.id;
+      applyDroneSkin(equippedSkin);
+    }
+    saveUserData();
+
+    $('gachaResultMsg').innerHTML = `🔥 10회 결과: 신규 <b style="color:#00ff88;">${newCount}종</b> 획득! (환급 <b style="color:#ffd700;">+${totalRefund}코인</b>) · 최고 등급: <b>[${bestPicked.rarityLabel}] ${bestPicked.name}</b> 장착!`;
+    renderSkinGrid();
+  };
+
+  /* ==========================================================================
+     7. ESC 일시정지 및 설정 메뉴 컨트롤
+     ========================================================================== */
+  function togglePause() {
+    if (!running && !paused) return;
+    sound.playClick();
+    paused = !paused;
+    if (paused) {
+      $('pauseTitle').textContent = '일시정지';
+      $('pauseMainView').style.display = 'flex';
+      $('settingsView').style.display = 'none';
+      $('pauseModal').style.display = 'block';
+    } else {
+      $('pauseModal').style.display = 'none';
+    }
+  }
+
+  $('escBtn').onclick = togglePause;
+  $('resumeBtn').onclick = () => {
+    sound.playClick();
+    paused = false;
+    $('pauseModal').style.display = 'none';
+  };
+  $('restartFromPauseBtn').onclick = () => startNewGame();
+
+  $('openSettingsBtn').onclick = () => {
+    sound.playClick();
+    $('pauseTitle').textContent = '사운드 설정';
+    $('pauseMainView').style.display = 'none';
+    $('settingsView').style.display = 'block';
+  };
+
+  $('backToPauseBtn').onclick = () => {
+    sound.playClick();
+    $('pauseTitle').textContent = '일시정지';
+    $('settingsView').style.display = 'none';
+    $('pauseMainView').style.display = 'flex';
+  };
+
+  $('quitBtn').onclick = () => {
+    sound.playClick();
+    paused = false;
+    running = false;
+    over = false;
+    sound.stopBgm();
+    $('pauseModal').style.display = 'none';
+    clearEntities();
+    drone.position.set(0, 0, 0);
+    drone.visible = true;
+
+    $('message').innerHTML = `
+      <h1>DRONE RUN</h1>
+      <p>게임이 종료되어 메인 화면으로 돌아왔습니다.<br>언제든 다시 비행을 시작할 수 있습니다!</p>
+      <div class="btn-group">
+        <button id="start" style="width:100%">비행 시작</button>
+        <button id="openGachaQuitBtn" class="gold-btn" style="width:100%">🛸 드론 가챠 / 스킨 격납고 (100종)</button>
+      </div>
+    `;
+    $('message').style.display = 'block';
+    $('start').onclick = startNewGame;
+    $('openGachaQuitBtn').onclick = () => openGachaModal('message');
+  };
+
+  $('bgmToggle').onchange = e => {
+    sound.bgmEnabled = e.target.checked;
+    sound.playClick();
+    if (sound.bgmEnabled && running) sound.startBgm();
+  };
+  $('sfxToggle').onchange = e => {
+    sound.sfxEnabled = e.target.checked;
+    if (sound.sfxEnabled) sound.playClick();
+  };
+  $('volSlider').oninput = e => {
+    const val = Number(e.target.value);
+    sound.masterVolume = val / 100;
+    $('volLabel').textContent = val + '%';
+  };
+
+  $('start').onclick = startNewGame;
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      togglePause();
+      return;
+    }
+    keys[e.code] = true;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+      e.preventDefault();
+    }
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  /* ==========================================================================
+     8. 메인 애니메이션 및 물리 루프
+     ========================================================================== */
+  function hitSphere(a, b, r) {
+    return a.distanceTo(b) < r;
+  }
+
+  const clock = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.04);
+
+    // 신화(MYTHIC) 등급 스킨 장착 시 실시간 RGB 무지개 오로라 발광 연출
+    if (activeSkinObj && activeSkinObj.rainbow) {
+      const hue = (performance.now() * 0.00025) % 1;
+      droneAccentMat.color.setHSL(hue, 1.0, 0.58);
+      droneAccentMat.emissive.setHSL(hue, 1.0, 0.5);
+      glow.color.setHSL(hue, 1.0, 0.55);
+    }
+
+    if (running && !paused) {
+      const cfg = getStageConfig(currentStage);
+
+      boost = !!keys.Space && energy > 1;
+      if (boost) {
+        energy = Math.max(0, energy - 36 * dt);
+        sound.playBoost();
+      } else {
+        energy = Math.min(100, energy + 14 * dt);
+      }
+
+      const currentSpeed = cfg.baseSpeed + (boost ? 0.28 : 0);
+      const moveStep = currentSpeed * 30 * dt;
+
+      const dx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+      const dy = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
+
+      drone.position.x = THREE.MathUtils.clamp(drone.position.x + dx * 10 * dt, -12.5, 12.5);
+      drone.position.y = THREE.MathUtils.clamp(drone.position.y + dy * 8.5 * dt, -4.8, 5.5);
+      drone.rotation.z = THREE.MathUtils.lerp(drone.rotation.z, -dx * 0.3, 0.14);
+      drone.rotation.x = THREE.MathUtils.lerp(drone.rotation.x, dy * 0.16, 0.12);
+
+      rotors.forEach(p => { p.rotation.y += dt * (boost ? 55 : 35); });
+      drone.position.y += Math.sin(performance.now() * 0.005) * 0.002;
+
+      if (invulnTimer > 0) {
+        invulnTimer -= dt;
+        drone.visible = Math.floor(invulnTimer * 16) % 2 === 0;
+        if (invulnTimer <= 0) drone.visible = true;
+      }
+
+      stageDistance += moveStep;
+      totalDistance += moveStep;
+
+      $('distance').textContent = `${Math.min(stageLength, Math.floor(stageDistance))} / ${stageLength}m`;
+      $('barFill').style.width = energy + '%';
+      $('stageFill').style.width = Math.min(100, (stageDistance / stageLength) * 100) + '%';
+
+      const lookAheadDist = stageDistance + 170;
+      while (nextSpawnDist < lookAheadDist && nextSpawnDist < stageLength - 22) {
+        const spawnZ = -(nextSpawnDist - stageDistance);
+        spawnPatternAtZ(spawnZ, cfg);
+        nextSpawnDist += cfg.spawnGap;
+      }
+
+      while (stageHeartsSpawned < 2 && lookAheadDist >= heartSpawnDistMarks[stageHeartsSpawned]) {
+        const spawnZ = -(heartSpawnDistMarks[stageHeartsSpawned] - stageDistance);
+        makeHeartItem(spawnZ);
+        stageHeartsSpawned++;
+      }
+
+      if (!goalSpawned && lookAheadDist >= stageLength) {
+        const goalZ = -(stageLength - stageDistance);
+        makeArchGate(goalZ, 'GOAL');
+        goalSpawned = true;
+      }
+
+      wallStrips.forEach(s => {
+        s.position.z += moveStep;
+        if (s.position.z > 10) s.position.z -= 260;
+      });
+
+      for (let i = archGates.length - 1; i >= 0; i--) {
+        const a = archGates[i];
+        a.position.z += moveStep;
+        if (a.userData.type === 'GOAL' && a.position.z >= 0) {
+          handleGoalReached();
+          break;
+        }
+        if (a.position.z > 15) {
+          scene.remove(a);
+          archGates.splice(i, 1);
+        }
+      }
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const o = obstacles[i];
+        o.position.z += moveStep;
+        o.rotation.x += o.userData.spin;
+        o.rotation.y += 0.015;
+
+        if (o.userData.moveSpeed !== 0) {
+          o.position.x += o.userData.moveSpeed * dt;
+          if (Math.abs(o.position.x) > 11.5) o.userData.moveSpeed *= -1;
+        }
+
+        if (!o.userData.hit && hitSphere(drone.position, o.position, 1.45)) {
+          o.userData.hit = true;
+          if (invulnTimer <= 0) {
+            lives--;
+            updateHeartsUI();
+            sound.playHit();
+            triggerHitFlash();
+
+            if (lives <= 0) {
+              endGame('장애물과 충돌하여 모든 하트를 잃었습니다!');
+              break;
+            } else {
+              invulnTimer = 1.4;
+              showBanner(`⚠️ 충돌! 남은 하트 ${lives}개`, '#ff4b6e');
+            }
+          }
+        }
+
+        if (o.position.z > 6) {
+          scene.remove(o);
+          obstacles.splice(i, 1);
+        }
+      }
+
+      for (let i = gates.length - 1; i >= 0; i--) {
+        const g = gates[i];
+        g.position.z += moveStep;
+        g.rotation.z += dt * 0.6;
+
+        if (!g.userData.passed && Math.abs(g.position.z - drone.position.z) < 1.2) {
+          if (hitSphere(drone.position, g.position, 1.75)) {
+            g.userData.passed = true;
+            stageRings++;
+            totalRings++;
+            addCoins(2);
+            energy = Math.min(100, energy + 15);
+            updateRingsUI();
+
+            const justMetGoal = stageRings === targetRings;
+            sound.playRing(justMetGoal);
+            if (justMetGoal) {
+              showBanner('✨ 목표 링 달성! 도착 지점으로!', '#00ff88');
+            }
+            g.visible = false;
+          }
+        }
+
+        if (g.position.z > 6) {
+          scene.remove(g);
+          gates.splice(i, 1);
+        }
+      }
+
+      for (let i = coinItems.length - 1; i >= 0; i--) {
+        const c = coinItems[i];
+        c.position.z += moveStep;
+        c.rotation.y += dt * 3.5;
+
+        if (!c.userData.collected && hitSphere(drone.position, c.position, 1.6)) {
+          c.userData.collected = true;
+          addCoins(1);
+          sound.playCoin();
+          scene.remove(c);
+          coinItems.splice(i, 1);
+          continue;
+        }
+
+        if (c.position.z > 6) {
+          scene.remove(c);
+          coinItems.splice(i, 1);
+        }
+      }
+
+      for (let i = heartItems.length - 1; i >= 0; i--) {
+        const h = heartItems[i];
+        h.position.z += moveStep;
+        h.rotation.y += dt * 2.5;
+
+        if (!h.userData.collected && hitSphere(drone.position, h.position, 1.65)) {
+          h.userData.collected = true;
+          sound.playHeart();
+          if (lives < MAX_LIVES) {
+            lives++;
+            updateHeartsUI();
+            showBanner('❤️ 하트 회복! (+1 LIFE)', '#ff6b9d');
+          } else {
+            energy = 100;
+            showBanner('❤️ 최대 체력! 에너지 100% 충전', '#ff6b9d');
+          }
+          scene.remove(h);
+          heartItems.splice(i, 1);
+          continue;
+        }
+
+        if (h.position.z > 6) {
+          scene.remove(h);
+          heartItems.splice(i, 1);
+        }
+      }
+    }
+
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, drone.position.x * 0.25, 0.05);
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, 4 + drone.position.y * 0.2, 0.05);
+    camera.lookAt(drone.position.x * 0.15, drone.position.y * 0.2, -14);
+    stars.rotation.y += 0.00012;
+    renderer.render(scene, camera);
+  }
+
+  animate();
+});
 </script>
 </body>
 </html>
