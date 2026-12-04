@@ -5,155 +5,1105 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DRONE RUN - Neon Flight</title>
 <style>
-  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050817;color:#eef7ff;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
-  canvas{display:block;width:100%;height:100%}
-  #hud{position:fixed;inset:0;pointer-events:none}
-  .top{display:flex;justify-content:space-between;align-items:flex-start;padding:20px 24px}
-  .brand{font-weight:900;letter-spacing:3px;font-size:clamp(18px,3vw,28px);text-shadow:0 0 18px #36d9ff}
-  .stats{display:flex;gap:10px}.stat{background:#0b1739bb;border:1px solid #4ce7ff66;border-radius:12px;padding:9px 14px;min-width:92px;text-align:center;backdrop-filter:blur(8px)}
-  .stat small{display:block;color:#9bb8d8;font-size:10px;letter-spacing:1px}.stat b{font-size:20px}
-  #message{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);width:min(90%,560px);text-align:center;background:#07132be8;border:1px solid #55dfff88;border-radius:22px;padding:26px 24px;box-shadow:0 0 60px #00c8ff22;pointer-events:auto}
-  #message h1{font-size:clamp(30px,6vw,52px);margin:0 0 8px;letter-spacing:3px;color:#71edff;text-shadow:0 0 20px #00c8ff}
-  #message p{line-height:1.7;color:#c5d9f4;margin:8px 0 18px}
-  button{border:0;border-radius:12px;background:linear-gradient(100deg,#16c8ee,#6474ff);color:#031126;font-weight:900;font-size:16px;padding:13px 28px;cursor:pointer;box-shadow:0 7px 24px #00cfff44}
-  #hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#c5d9f4;background:#07132bcc;border:1px solid #5ce6ff44;padding:8px 14px;border-radius:20px;font-size:12px;white-space:nowrap}
-  #barWrap{position:absolute;left:24px;top:95px;width:150px;color:#b6cce7;font-size:10px;letter-spacing:1px}
-  #bar{height:7px;background:#16284c;border-radius:9px;margin-top:6px;overflow:hidden}#barFill{height:100%;width:100%;background:linear-gradient(90deg,#20d8ff,#a4fbff)}
-  @media(max-width:600px){.top{padding:14px}.stat{min-width:68px;padding:7px}.stat b{font-size:16px}#barWrap{top:82px;left:14px}#hint{font-size:10px;bottom:12px}}
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #050817; color: #eef7ff;
+    font-family: system-ui, -apple-system, "Noto Sans KR", sans-serif;
+    user-select: none;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+  
+  /* 상단 HUD */
+  .top {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 20px 24px; gap: 12px; flex-wrap: wrap;
+  }
+  .brand-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .brand {
+    font-weight: 900; letter-spacing: 3px; font-size: clamp(18px, 3vw, 26px);
+    text-shadow: 0 0 18px #36d9ff;
+  }
+  .stage-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #0b1739cc; border: 1px solid #36d9ff88;
+    padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 700;
+    color: #71edff; width: fit-content;
+  }
+
+  .stats { display: flex; gap: 10px; align-items: center; }
+  .stat {
+    background: #0b1739bb; border: 1px solid #4ce7ff66; border-radius: 12px;
+    padding: 8px 14px; min-width: 88px; text-align: center; backdrop-filter: blur(8px);
+  }
+  .stat small { display: block; color: #9bb8d8; font-size: 10px; letter-spacing: 1px; }
+  .stat b { font-size: 18px; }
+
+  /* 하트 표시 */
+  .hearts-box {
+    display: flex; gap: 4px; justify-content: center; align-items: center;
+    font-size: 18px; height: 22px;
+  }
+  .heart { transition: transform 0.2s, opacity 0.2s; filter: drop-shadow(0 0 6px #ff2a6d); }
+  .heart.lost { opacity: 0.2; filter: grayscale(1); transform: scale(0.85); }
+
+  /* 에너지 & 스테이지 진행도 바 */
+  #barsContainer {
+    position: absolute; left: 24px; top: 105px;
+    display: flex; flex-direction: column; gap: 10px; width: 170px;
+  }
+  .bar-group { color: #b6cce7; font-size: 10px; letter-spacing: 1px; font-weight: 600; }
+  .bar-bg {
+    height: 7px; background: #16284c; border-radius: 9px;
+    margin-top: 5px; overflow: hidden; border: 1px solid #ffffff15;
+  }
+  #barFill { height: 100%; width: 100%; background: linear-gradient(90deg, #20d8ff, #a4fbff); transition: width 0.05s linear; }
+  #stageFill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff47a3, #ffbe0b); transition: width 0.1s linear; }
+
+  /* 메인/결과/일시정지 모달 창 */
+  .modal {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(92%, 480px); text-align: center;
+    background: #07132bf2; border: 1px solid #55dfff88; border-radius: 22px;
+    padding: 28px 24px; box-shadow: 0 0 60px #00c8ff33;
+    pointer-events: auto; backdrop-filter: blur(12px);
+  }
+  .modal h1 {
+    font-size: clamp(26px, 5vw, 42px); margin: 0 0 10px;
+    letter-spacing: 2px; color: #71edff; text-shadow: 0 0 20px #00c8ff;
+  }
+  .modal p { line-height: 1.65; color: #c5d9f4; margin: 8px 0 18px; font-size: 14px; }
+
+  /* 버튼 스타일 */
+  .btn-group { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  button {
+    border: 0; border-radius: 12px;
+    background: linear-gradient(100deg, #16c8ee, #6474ff);
+    color: #031126; font-weight: 800; font-size: 15px;
+    padding: 13px 24px; cursor: pointer;
+    box-shadow: 0 6px 20px #00cfff33; transition: transform 0.15s, filter 0.15s;
+  }
+  button:hover { transform: translateY(-2px); filter: brightness(1.1); }
+  button:active { transform: translateY(0); }
+  button.secondary {
+    background: #13254c; color: #b9d7ff; border: 1px solid #3c64a8;
+    box-shadow: none;
+  }
+  button.danger {
+    background: linear-gradient(100deg, #ff416c, #ff4b2b); color: #fff;
+    box-shadow: 0 6px 20px #ff416c33;
+  }
+
+  /* 설정 패널 스타일 */
+  .setting-row {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #0d1d40; padding: 12px 16px; border-radius: 12px;
+    margin-bottom: 10px; border: 1px solid #294680; font-size: 14px;
+  }
+  input[type="checkbox"] { width: 18px; height: 18px; accent-color: #20d8ff; cursor: pointer; }
+  input[type="range"] { width: 130px; accent-color: #20d8ff; cursor: pointer; }
+
+  /* 피격 및 스테이지 알림 배너 */
+  #flashOverlay {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(circle, transparent 50%, rgba(255, 30, 80, 0.55) 100%);
+    opacity: 0; transition: opacity 0.15s ease-out; z-index: 5;
+  }
+  #banner {
+    position: absolute; top: 24%; left: 50%; transform: translate(-50%, -50%);
+    font-size: clamp(24px, 4vw, 38px); font-weight: 900; letter-spacing: 3px;
+    color: #fff; text-shadow: 0 0 25px #00e5ff, 0 0 10px #000;
+    opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none;
+    text-align: center; white-space: nowrap;
+  }
+  #banner.show { opacity: 1; transform: translate(-50%, -60%); }
+
+  #hint {
+    position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+    color: #c5d9f4; background: #07132bcc; border: 1px solid #5ce6ff44;
+    padding: 8px 16px; border-radius: 20px; font-size: 12px; white-space: nowrap;
+  }
+  #escBtn {
+    pointer-events: auto; background: #0b1739bb; border: 1px solid #4ce7ff66;
+    color: #eef7ff; padding: 8px 12px; border-radius: 12px; font-size: 13px;
+    font-weight: 700; box-shadow: none;
+  }
+
+  @media (max-width: 650px) {
+    .top { padding: 12px; }
+    .stat { min-width: 65px; padding: 6px 8px; }
+    .stat b { font-size: 15px; }
+    #barsContainer { top: 115px; left: 12px; width: 140px; }
+    #hint { font-size: 10px; bottom: 10px; }
+  }
 </style>
 </head>
 <body>
+<div id="flashOverlay"></div>
+
 <div id="hud">
   <div class="top">
-    <div class="brand">✦ DRONE RUN</div>
+    <div class="brand-wrap">
+      <div class="brand">✦ DRONE RUN</div>
+      <div class="stage-badge" id="stageBadge">STAGE 1 · NEON CANYON</div>
+    </div>
     <div class="stats">
-      <div class="stat"><small>DISTANCE</small><b id="distance">0</b></div>
+      <div class="stat">
+        <small>LIFE</small>
+        <div class="hearts-box" id="heartsBox">
+          <span class="heart">❤️</span><span class="heart">❤️</span><span class="heart">❤️</span>
+        </div>
+      </div>
+      <div class="stat"><small>STAGE DIST</small><b id="distance">0m</b></div>
       <div class="stat"><small>RINGS</small><b id="rings">0</b></div>
-      <div class="stat"><small>BEST</small><b id="best">0</b></div>
+      <div class="stat"><small>TOTAL BEST</small><b id="best">0m</b></div>
+      <button id="escBtn" title="일시정지 (ESC)">⏸ ESC</button>
     </div>
   </div>
-  <div id="barWrap">ENERGY<div id="bar"><div id="barFill"></div></div></div>
-  <div id="message">
-    <h1>DRONE RUN</h1>
-    <p>네온 협곡을 질주하는 드론이 되어라!<br>링을 통과하고 장애물을 피하면서 최대한 멀리 날아가세요.</p>
-    <p><b>조작</b><br>← → 또는 A / D : 좌우 이동<br>↑ ↓ 또는 W / S : 상승 · 하강<br>SPACE : 순간 부스트</p>
-    <button id="start">비행 시작</button>
+
+  <div id="barsContainer">
+    <div class="bar-group">ENERGY (BOOST)<div class="bar-bg"><div id="barFill"></div></div></div>
+    <div class="bar-group">STAGE GOAL<div class="bar-bg"><div id="stageFill"></div></div></div>
   </div>
-  <div id="hint">← → 좌우 이동　·　↑ ↓ 고도 조절　·　SPACE 부스트</div>
+
+  <div id="banner">STAGE 1 START!</div>
+
+  <!-- 메인 / 스테이지 클리어 / 게임 오버 모달 -->
+  <div id="message" class="modal">
+    <h1>DRONE RUN</h1>
+    <p>네온 협곡의 출발선을 넘어 도착 게이트까지 질주하세요!<br>스테이지가 올라갈수록 비행 거리가 길어지고 장애물이 빨라집니다.</p>
+    <p style="background:#0d1d40; padding:12px; border-radius:12px; font-size:13px;">
+      <b>조작법</b><br>
+      ← → / A, D : 좌우 이동 &nbsp;|&nbsp; ↑ ↓ / W, S : 고도 조절<br>
+      SPACE : 부스트 &nbsp;|&nbsp; <b>ESC</b> : 일시정지 및 설정
+    </p>
+    <button id="start" style="width:100%">비행 시작</button>
+  </div>
+
+  <!-- ESC 일시정지 및 설정 모달 -->
+  <div id="pauseModal" class="modal" style="display:none;">
+    <h1 id="pauseTitle">일시정지</h1>
+    <div id="pauseMainView" class="btn-group">
+      <button id="resumeBtn">▶ 게임 이어하기</button>
+      <button id="restartFromPauseBtn" class="secondary">↻ 처음부터 시작하기</button>
+      <button id="openSettingsBtn" class="secondary">⚙ 설정 (사운드)</button>
+      <button id="quitBtn" class="danger">✖ 게임 종료하기</button>
+    </div>
+
+    <div id="settingsView" style="display:none; text-align:left; margin-top:14px;">
+      <div class="setting-row">
+        <span>🎵 배경음악 (BGM)</span>
+        <input type="checkbox" id="bgmToggle" checked>
+      </div>
+      <div class="setting-row">
+        <span>🔊 효과음 (SFX)</span>
+        <input type="checkbox" id="sfxToggle" checked>
+      </div>
+      <div class="setting-row">
+        <span>🔉 전체 음량 (<span id="volLabel">70%</span>)</span>
+        <input type="range" id="volSlider" min="0" max="100" value="70">
+      </div>
+      <div class="btn-group">
+        <button id="backToPauseBtn" class="secondary">← 메뉴로 돌아가기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hint">← → 좌우 · ↑ ↓ 상하 · SPACE 부스트 · ESC 메뉴</div>
 </div>
+
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
+/* ==========================================================================
+   1. 사운드 엔진 (Web Audio API 기반 신디사이저 BGM 및 효과음)
+   ========================================================================== */
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.bgmEnabled = true;
+    this.sfxEnabled = true;
+    this.masterVolume = 0.7;
+    this.bgmTimer = null;
+    this.step = 0;
+    this.isPlayingBgm = false;
+  }
+
+  init() {
+    if (!this.ctx) {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  // 링 통과 효과음 (경쾌한 상승 아르페지오)
+  playRing() {
+    if (!this.sfxEnabled || this.masterVolume <= 0) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const notes = [587.33, 880, 1174.66]; // D5, A5, D6
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + i * 0.045);
+      gain.gain.setValueAtTime(0.22 * this.masterVolume, now + i * 0.045);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.25);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + i * 0.045);
+      osc.stop(now + i * 0.045 + 0.26);
+    });
+  }
+
+  // 장애물 피격 효과음 (묵직한 저음 타격음 + 노이즈)
+  playHit() {
+    if (!this.sfxEnabled || this.masterVolume <= 0) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
+    gain.gain.setValueAtTime(0.45 * this.masterVolume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.37);
+  }
+
+  // 하트 아이템 획득 효과음 (따뜻하고 맑은 차임벨)
+  playHeart() {
+    if (!this.sfxEnabled || this.masterVolume <= 0) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.06);
+      gain.gain.setValueAtTime(0.25 * this.masterVolume, now + i * 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.35);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + i * 0.06);
+      osc.stop(now + i * 0.06 + 0.36);
+    });
+  }
+
+  // 스테이지 클리어 팡파르
+  playClear() {
+    if (!this.sfxEnabled || this.masterVolume <= 0) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const notes = [440, 554.37, 659.25, 880];
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, now + i * 0.09);
+      gain.gain.setValueAtTime(0.14 * this.masterVolume, now + i * 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.45);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + i * 0.09);
+      osc.stop(now + i * 0.09 + 0.46);
+    });
+  }
+
+  // 신스웨이브 스타일 루프 BGM 시작
+  startBgm() {
+    if (this.isPlayingBgm) return;
+    this.init();
+    this.isPlayingBgm = true;
+    const bassLine = [110, 110, 130.81, 130.81, 146.83, 146.83, 98, 123.47];
+    const leadLine = [440, 0, 523.25, 659.25, 587.33, 0, 493.88, 392.00];
+
+    this.bgmTimer = setInterval(() => {
+      if (!this.bgmEnabled || this.masterVolume <= 0 || !this.isPlayingBgm) return;
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+
+      const now = this.ctx.currentTime;
+      const idx = this.step % bassLine.length;
+
+      // 베이스 신스
+      const bOsc = this.ctx.createOscillator();
+      const bGain = this.ctx.createGain();
+      bOsc.type = 'sawtooth';
+      bOsc.frequency.setValueAtTime(bassLine[idx], now);
+      
+      // 로우패스 필터로 부드러운 네온 느낌 연출
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(420, now);
+
+      bGain.gain.setValueAtTime(0.11 * this.masterVolume, now);
+      bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      bOsc.connect(filter);
+      filter.connect(bGain);
+      bGain.connect(this.ctx.destination);
+      bOsc.start(now);
+      bOsc.stop(now + 0.23);
+
+      // 멜로디 신스
+      const leadFreq = leadLine[idx];
+      if (leadFreq > 0) {
+        const lOsc = this.ctx.createOscillator();
+        const lGain = this.ctx.createGain();
+        lOsc.type = 'triangle';
+        lOsc.frequency.setValueAtTime(leadFreq, now);
+        lGain.gain.setValueAtTime(0.07 * this.masterVolume, now);
+        lGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        lOsc.connect(lGain);
+        lGain.connect(this.ctx.destination);
+        lOsc.start(now);
+        lOsc.stop(now + 0.21);
+      }
+
+      this.step++;
+    }, 240);
+  }
+
+  stopBgm() {
+    this.isPlayingBgm = false;
+    if (this.bgmTimer) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  }
+}
+
+const sound = new SoundEngine();
+
+/* ==========================================================================
+   2. Three.js 씬 및 드론 그래픽 구성
+   ========================================================================== */
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050817);
-scene.fog = new THREE.Fog(0x050817, 24, 115);
-const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, .1, 220);
-camera.position.set(0,4,10);
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.setSize(innerWidth,innerHeight);
+scene.fog = new THREE.Fog(0x050817, 25, 135);
+
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 250);
+camera.position.set(0, 4, 10);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.25;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0x9bdcff,0x10102b,2));
-const keyLight = new THREE.PointLight(0x28dfff,45,60); keyLight.position.set(0,8,-15); scene.add(keyLight);
-const purple = new THREE.PointLight(0x784bff,35,50); purple.position.set(-12,2,-35); scene.add(purple);
+scene.add(new THREE.HemisphereLight(0x9bdcff, 0x10102b, 2));
+const keyLight = new THREE.PointLight(0x28dfff, 45, 70);
+keyLight.position.set(0, 8, -15);
+scene.add(keyLight);
 
-const mat=(color,emissive=color,intensity=.25)=>new THREE.MeshStandardMaterial({color,metalness:.55,roughness:.28,emissive,emissiveIntensity:intensity});
-const cyan=mat(0x25dfff,0x00bfff,1.1), dark=mat(0x182a4d,0x07152d,.35), white=mat(0xc8f5ff,0x48dfff,.65), orange=mat(0xffa52b,0xff6a00,.8);
-const drone=new THREE.Group(); scene.add(drone);
-const body=new THREE.Mesh(new THREE.BoxGeometry(1.15,.34,.72),dark); drone.add(body);
-const cockpit=new THREE.Mesh(new THREE.SphereGeometry(.34,20,14),new THREE.MeshStandardMaterial({color:0x54eaff,metalness:.3,roughness:.12,transparent:true,opacity:.85})); cockpit.position.set(0,.22,-.08); cockpit.scale.set(1,.55,1); drone.add(cockpit);
-const nose=new THREE.Mesh(new THREE.ConeGeometry(.22,.5,5),cyan); nose.rotation.x=Math.PI/2; nose.position.z=-.55; drone.add(nose);
-const rotors=[];
-for(const x of [-.72,.72]) for(const z of [-.48,.48]){
- const arm=new THREE.Mesh(new THREE.BoxGeometry(.62,.09,.12),dark);arm.position.set(x*.48,0,z*.65);drone.add(arm);
- const hub=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.13,12),white);hub.position.set(x, .08,z);drone.add(hub);
- const prop=new THREE.Mesh(new THREE.BoxGeometry(.72,.025,.09),cyan);prop.position.set(x,.17,z);drone.add(prop);rotors.push(prop);
-}
-const glow=new THREE.PointLight(0x00cfff,4,7);glow.position.set(0,-.3,.2);drone.add(glow);
+const purple = new THREE.PointLight(0x784bff, 35, 60);
+purple.position.set(-12, 2, -35);
+scene.add(purple);
 
-const floorMat=new THREE.MeshStandardMaterial({color:0x101a3b,metalness:.35,roughness:.75});
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,240),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-6,-75);scene.add(floor);
-const grid=new THREE.GridHelper(30,30,0x1d8cbd,0x18305b);grid.position.set(0,-5.97,-75);grid.scale.z=8;scene.add(grid);
-const wallMat=mat(0x14224a,0x10285a,.45);
-for(const side of [-1,1]){
- const wall=new THREE.Mesh(new THREE.BoxGeometry(.5,8,240),wallMat);wall.position.set(side*15,-2,-75);scene.add(wall);
- for(let i=0;i<24;i++){const strip=new THREE.Mesh(new THREE.BoxGeometry(.12,.08,3),cyan);strip.position.set(side*14.72,-1.2,-i*10);scene.add(strip);}
-}
-const stars=new THREE.Group();scene.add(stars);
-for(let i=0;i<240;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(Math.random()*.045+.015,6,6),new THREE.MeshBasicMaterial({color:i%3?0x83dfff:0xb18aff}));s.position.set((Math.random()-.5)*100,(Math.random()-.2)*55,-Math.random()*180);stars.add(s);}
+const mat = (color, emissive = color, intensity = 0.25) =>
+  new THREE.MeshStandardMaterial({ color, metalness: 0.55, roughness: 0.28, emissive, emissiveIntensity: intensity });
 
-let obstacles=[], gates=[], running=false, over=false, distance=0, ringCount=0, speed=.42, energy=100, spawnZ=-45, boost=false;
-const keys={};
-const $=id=>document.getElementById(id);
-let best=Number(localStorage.getItem('droneRunBest')||0);$('best').textContent=best;
-function makeGate(z){
- const g=new THREE.Group();g.position.set((Math.random()-.5)*10,(Math.random()-.5)*4,z);
- const ring=new THREE.Mesh(new THREE.TorusGeometry(1.45,.095,10,36),cyan);g.add(ring);
- const inner=new THREE.Mesh(new THREE.TorusGeometry(1.27,.025,6,36),white);g.add(inner);
- const light=new THREE.PointLight(0x20dfff,2,7);g.add(light);
- g.userData={passed:false};scene.add(g);gates.push(g);
+const cyan = mat(0x25dfff, 0x00bfff, 1.1);
+const dark = mat(0x182a4d, 0x07152d, 0.35);
+const white = mat(0xc8f5ff, 0x48dfff, 0.65);
+const orange = mat(0xffa52b, 0xff5500, 0.85);
+const gold = mat(0xffd700, 0xffaa00, 1.2);
+const greenStart = mat(0x00ff88, 0x00cc66, 1.1);
+const pinkHeart = mat(0xff2a6d, 0xff0055, 1.2);
+
+// 드론 모델 생성
+const drone = new THREE.Group();
+scene.add(drone);
+const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.34, 0.72), dark);
+drone.add(body);
+const cockpit = new THREE.Mesh(
+  new THREE.SphereGeometry(0.34, 20, 14),
+  new THREE.MeshStandardMaterial({ color: 0x54eaff, metalness: 0.3, roughness: 0.12, transparent: true, opacity: 0.85 })
+);
+cockpit.position.set(0, 0.22, -0.08);
+cockpit.scale.set(1, 0.55, 1);
+drone.add(cockpit);
+
+const nose = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 5), cyan);
+nose.rotation.x = Math.PI / 2;
+nose.position.z = -0.55;
+drone.add(nose);
+
+const rotors = [];
+for (const x of [-0.72, 0.72]) {
+  for (const z of [-0.48, 0.48]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.09, 0.12), dark);
+    arm.position.set(x * 0.48, 0, z * 0.65);
+    drone.add(arm);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.13, 12), white);
+    hub.position.set(x, 0.08, z);
+    drone.add(hub);
+    const prop = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.025, 0.09), cyan);
+    prop.position.set(x, 0.17, z);
+    drone.add(prop);
+    rotors.push(prop);
+  }
 }
-function makeObstacle(z){
- const x=(Math.random()-.5)*11, y=(Math.random()-.5)*4;
- const group=new THREE.Group();group.position.set(x,y,z);
- const geo=Math.random()>.5?new THREE.BoxGeometry(1.5,1.5,1.5):new THREE.IcosahedronGeometry(1,0);
- const m=new THREE.Mesh(geo,orange);group.add(m);
- const edge=new THREE.Mesh(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0xffe0a0}));group.add(edge);
- group.userData={spin:(Math.random()-.5)*.04};scene.add(group);obstacles.push(group);
+const glow = new THREE.PointLight(0x00cfff, 4, 7);
+glow.position.set(0, -0.3, 0.2);
+drone.add(glow);
+
+// 협곡 바닥, 그리드, 벽면
+const floorMat = new THREE.MeshStandardMaterial({ color: 0x101a3b, metalness: 0.35, roughness: 0.75 });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 260), floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.position.set(0, -6, -85);
+scene.add(floor);
+
+const grid = new THREE.GridHelper(30, 30, 0x1d8cbd, 0x18305b);
+grid.position.set(0, -5.97, -85);
+grid.scale.z = 8.5;
+scene.add(grid);
+
+const wallMat = mat(0x14224a, 0x10285a, 0.45);
+const wallStrips = [];
+for (const side of [-1, 1]) {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 9, 260), wallMat);
+  wall.position.set(side * 15, -1.5, -85);
+  scene.add(wall);
+  for (let i = 0; i < 26; i++) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 3), cyan);
+    strip.position.set(side * 14.72, -1.2, -i * 10);
+    scene.add(strip);
+    wallStrips.push(strip);
+  }
 }
-function reset(){
- obstacles.forEach(o=>scene.remove(o));gates.forEach(g=>scene.remove(g));obstacles=[];gates=[];
- drone.position.set(0,0,0);drone.rotation.set(0,0,0);
- distance=0;ringCount=0;speed=.42;energy=100;spawnZ=-38;
- for(let i=0;i<5;i++){makeGate(-35-i*26);makeObstacle(-48-i*31);}
- $('distance').textContent='0';$('rings').textContent='0';$('barFill').style.width='100%';
+
+// 배경 별빛
+const stars = new THREE.Group();
+scene.add(stars);
+for (let i = 0; i < 260; i++) {
+  const s = new THREE.Mesh(
+    new THREE.SphereGeometry(Math.random() * 0.045 + 0.015, 6, 6),
+    new THREE.MeshBasicMaterial({ color: i % 3 ? 0x83dfff : 0xb18aff })
+  );
+  s.position.set((Math.random() - 0.5) * 100, (Math.random() - 0.2) * 55, -Math.random() * 190);
+  stars.add(s);
 }
-function endGame(){
- running=false;over=true;
- best=Math.max(best,Math.floor(distance));localStorage.setItem('droneRunBest',best);$('best').textContent=best;
- $('message').innerHTML=`<h1>비행 종료!</h1><p>비행 거리 <b>${Math.floor(distance)}m</b><br>통과한 링 <b>${ringCount}개</b><br>최고 기록 <b>${best}m</b></p><button id="restart">다시 비행하기</button>`;
- $('message').style.display='block';$('restart').onclick=startGame;
+
+/* ==========================================================================
+   3. 게임 상태 및 스테이지 관리 변수
+   ========================================================================== */
+const MAX_LIVES = 3;
+let lives = MAX_LIVES;
+let invulnTimer = 0; // 피격 후 무적 시간
+
+let currentStage = 1;
+let stageLength = 400; // 스테이지 1 목표 거리 (스테이지마다 증가)
+let stageDistance = 0;
+let totalDistance = 0;
+let ringCount = 0;
+let energy = 100;
+let boost = false;
+
+let running = false;
+let paused = false;
+let over = false;
+
+let obstacles = [];
+let gates = [];
+let heartItems = [];
+let archGates = []; // 출발/도착 대형 게이트
+
+// 스테이지 내 오브젝트 생성 관리 변수
+let nextSpawnDist = 35;
+let stageHeartsSpawned = 0;
+let heartSpawnDistMarks = [];
+let goalSpawned = false;
+
+const keys = {};
+const $ = id => document.getElementById(id);
+let best = Number(localStorage.getItem('droneRunBest') || 0);
+$('best').textContent = best + 'm';
+
+// 스테이지 난이도 계산 함수
+function getStageConfig(stage) {
+  const themes = [
+    { name: 'NEON CANYON', bg: 0x050817, fog: 0x050817 },
+    { name: 'CYBER OVERDRIVE', bg: 0x0d061f, fog: 0x0d061f },
+    { name: 'CRIMSON SECTOR', bg: 0x1a0612, fog: 0x1a0612 },
+    { name: 'SOLAR ABYSS', bg: 0x140e04, fog: 0x140e04 },
+    { name: 'QUANTUM CORE', bg: 0x04161a, fog: 0x04161a }
+  ];
+  const theme = themes[(stage - 1) % themes.length];
+  return {
+    name: theme.name,
+    bg: theme.bg,
+    fog: theme.fog,
+    // 스테이지가 올라갈수록 길어짐 (400m -> 550m -> 700m ...)
+    length: 400 + (stage - 1) * 150,
+    // 초반은 여유롭고 스테이지가 올라갈수록 빨라짐
+    baseSpeed: Math.min(0.88, 0.36 + (stage - 1) * 0.065),
+    // 오브젝트 간격 (스테이지가 올라갈수록 촘촘해짐)
+    spawnGap: Math.max(16, 30 - (stage - 1) * 2.2),
+    // 한 번에 나오는 장애물 개수 (초반엔 1개, 갈수록 2~3개)
+    obsCount: stage === 1 ? 1 : (stage <= 3 ? 2 : 3)
+  };
 }
-function startGame(){reset();$('message').style.display='none';running=true;over=false;}
-$('start').onclick=startGame;
-addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
-addEventListener('keyup',e=>keys[e.code]=false);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-function hit(a,b,r){return a.distanceTo(b)<r;}
-const clock=new THREE.Clock();
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.035);
- if(running){
-  boost=!!keys.Space && energy>1;
-  if(boost)energy=Math.max(0,energy-38*dt);else energy=Math.min(100,energy+13*dt);
-  speed=Math.min(.9,.42+distance/2500+(boost?.28:0));
-  const dx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
-  const dy=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0);
-  drone.position.x=THREE.MathUtils.clamp(drone.position.x+dx*9*dt,-12.5,12.5);
-  drone.position.y=THREE.MathUtils.clamp(drone.position.y+dy*8*dt,-4.8,5.5);
-  drone.rotation.z=THREE.MathUtils.lerp(drone.rotation.z,-dx*.28,.12);
-  drone.rotation.x=THREE.MathUtils.lerp(drone.rotation.x,dy*.15,.1);
-  rotors.forEach(p=>p.rotation.y+=dt*35);
-  drone.position.y+=Math.sin(performance.now()*.004)*.002;
-  distance+=speed*dt*28;
-  $('distance').textContent=Math.floor(distance);$('rings').textContent=ringCount;$('barFill').style.width=energy+'%';
-  for(const o of obstacles){o.position.z+=speed*28*dt;o.rotation.x+=o.userData.spin;o.rotation.y+=.012;if(o.position.z>3){scene.remove(o);obstacles=obstacles.filter(v=>v!==o);}else if(hit(drone.position,o.position,1.45))endGame();}
-  for(const g of gates){g.position.z+=speed*28*dt;g.rotation.z+=dt*.4;if(!g.userData.passed&&g.position.z>-.8){g.userData.passed=true;if(hit(drone.position,g.position,1.55))ringCount++;}if(g.position.z>4){scene.remove(g);gates=gates.filter(v=>v!==g);}}
-  if(spawnZ> -210){spawnZ-=26;makeGate(spawnZ);makeObstacle(spawnZ-13);}
-  if(distance>0&&Math.floor(distance)%100===0)speed=Math.min(speed,.9);
-  if(Math.abs(drone.position.x)>14||drone.position.y>6.8||drone.position.y< -5.8)endGame();
- }
- camera.position.x=THREE.MathUtils.lerp(camera.position.x,drone.position.x*.22,.04);
- camera.position.y=THREE.MathUtils.lerp(camera.position.y,4+drone.position.y*.18,.04);
- camera.lookAt(drone.position.x*.15,drone.position.y*.2,-13);
- stars.rotation.y+=.00012;
- renderer.render(scene,camera);
+
+/* ==========================================================================
+   4. 3D 오브젝트 생성 함수 (출발/도착 아치, 링, 장애물, 하트 아이템)
+   ========================================================================== */
+// 출발 / 도착 대형 게이트 아치 생성
+function makeArchGate(z, type) {
+  const g = new THREE.Group();
+  g.position.set(0, 0, z);
+  const archMat = type === 'START' ? greenStart : gold;
+
+  // 좌우 기둥 및 상단 빔
+  const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 13, 1.2), archMat);
+  leftPillar.position.set(-13.5, 0.5, 0);
+  const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 13, 1.2), archMat);
+  rightPillar.position.set(13.5, 0.5, 0);
+  const topBeam = new THREE.Mesh(new THREE.BoxGeometry(28.5, 1.4, 1.4), archMat);
+  topBeam.position.set(0, 6.5, 0);
+
+  g.add(leftPillar, rightPillar, topBeam);
+
+  // 텍스트 배너 텍스처 생성
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = type === 'START' ? '#00331a' : '#332200';
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.strokeStyle = type === 'START' ? '#00ff88' : '#ffd700';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, 504, 120);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 48px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const label = type === 'START' ? `STAGE ${currentStage} START` : `STAGE ${currentStage} GOAL!`;
+  ctx.fillText(label, 256, 64);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(14, 3.5),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })
+  );
+  sign.position.set(0, 4.3, 0);
+  g.add(sign);
+
+  g.userData = { type };
+  scene.add(g);
+  archGates.push(g);
 }
-reset();animate();
+
+// 통과 링 생성
+function makeGate(z) {
+  const g = new THREE.Group();
+  g.position.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 5.5, z);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.1, 10, 36), cyan);
+  const inner = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.025, 6, 36), white);
+  g.add(ring, inner);
+  g.userData = { passed: false };
+  scene.add(g);
+  gates.push(g);
+}
+
+// 장애물 생성 (스테이지 난이도에 따라 이동 장애물 포함)
+function makeObstacle(z, stage) {
+  const x = (Math.random() - 0.5) * 18;
+  const y = (Math.random() - 0.5) * 6.5;
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+
+  const geo = Math.random() > 0.5 ? new THREE.BoxGeometry(1.6, 1.6, 1.6) : new THREE.IcosahedronGeometry(1.1, 0);
+  const m = new THREE.Mesh(geo, orange);
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xffe0a0 }));
+  group.add(m, edge);
+
+  // 스테이지 2부터 일부 장애물이 좌우로 움직임
+  const moveSpeed = stage >= 2 && Math.random() < 0.35 ? (Math.random() > 0.5 ? 1 : -1) * (1.5 + stage * 0.4) : 0;
+
+  group.userData = {
+    spin: (Math.random() - 0.5) * 0.05,
+    moveSpeed,
+    hit: false
+  };
+  scene.add(group);
+  obstacles.push(group);
+}
+
+// 하트 회복 아이템 생성 (3D 입체 하트 모양)
+function makeHeartItem(z) {
+  const shape = new THREE.Shape();
+  const s = 0.065;
+  shape.moveTo(0, 0);
+  shape.bezierCurveTo(0, 3 * s, -5 * s, 5 * s, -9 * s, 1 * s);
+  shape.bezierCurveTo(-13 * s, -3 * s, -7 * s, -9 * s, 0, -14 * s);
+  shape.bezierCurveTo(7 * s, -9 * s, 13 * s, -3 * s, 9 * s, 1 * s);
+  shape.bezierCurveTo(5 * s, 5 * s, 0, 3 * s, 0, 0);
+
+  const extrudeSettings = { depth: 0.25, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.08, bevelThickness: 0.08 };
+  const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+  geo.center();
+
+  const group = new THREE.Group();
+  const mesh = new THREE.Mesh(geo, pinkHeart);
+  // 하트 외곽선 빛 효과
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.03, 8, 24), white);
+  group.add(mesh, ring);
+
+  group.position.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 5, z);
+  group.userData = { collected: false };
+  scene.add(group);
+  heartItems.push(group);
+}
+
+/* ==========================================================================
+   5. UI 업데이트 및 알림 배너 함수
+   ========================================================================== */
+function updateHeartsUI() {
+  const heartEls = $('heartsBox').querySelectorAll('.heart');
+  heartEls.forEach((el, idx) => {
+    if (idx < lives) el.classList.remove('lost');
+    else el.classList.add('lost');
+  });
+}
+
+function showBanner(text, color = '#71edff') {
+  const b = $('banner');
+  b.textContent = text;
+  b.style.color = color;
+  b.classList.add('show');
+  clearTimeout(b._timer);
+  b._timer = setTimeout(() => b.classList.remove('show'), 1800);
+}
+
+function triggerHitFlash() {
+  const f = $('flashOverlay');
+  f.style.opacity = '1';
+  setTimeout(() => { f.style.opacity = '0'; }, 220);
+}
+
+function clearEntities() {
+  obstacles.forEach(o => scene.remove(o));
+  gates.forEach(g => scene.remove(g));
+  heartItems.forEach(h => scene.remove(h));
+  archGates.forEach(a => scene.remove(a));
+  obstacles = [];
+  gates = [];
+  heartItems = [];
+  archGates = [];
+}
+
+/* ==========================================================================
+   6. 스테이지 초기화 및 진행 제어
+   ========================================================================== */
+function setupStage(stageNum, resetAll = false) {
+  clearEntities();
+  currentStage = stageNum;
+  const cfg = getStageConfig(currentStage);
+
+  // 배경 테마 변경
+  scene.background.setHex(cfg.bg);
+  scene.fog.color.setHex(cfg.fog);
+
+  if (resetAll) {
+    lives = MAX_LIVES;
+    totalDistance = 0;
+    ringCount = 0;
+    energy = 100;
+  }
+
+  stageLength = cfg.length;
+  stageDistance = 0;
+  invulnTimer = 0;
+  goalSpawned = false;
+  stageHeartsSpawned = 0;
+
+  // 스테이지당 하트 2개가 확정적으로 등장하도록 거리 구간 설정 (약 32% 지점, 68% 지점)
+  heartSpawnDistMarks = [
+    stageLength * (0.28 + Math.random() * 0.08),
+    stageLength * (0.64 + Math.random() * 0.08)
+  ];
+
+  drone.position.set(0, 0, 0);
+  drone.rotation.set(0, 0, 0);
+  drone.visible = true;
+
+  // 출발 게이트 배치
+  makeArchGate(-18, 'START');
+
+  // 초기 전방 오브젝트 미리 배치
+  nextSpawnDist = 45;
+  while (nextSpawnDist < 170 && nextSpawnDist < stageLength - 30) {
+    spawnPatternAtZ(-nextSpawnDist, cfg);
+    nextSpawnDist += cfg.spawnGap;
+  }
+
+  // HUD 갱신
+  $('stageBadge').textContent = `STAGE ${currentStage} · ${cfg.name}`;
+  $('distance').textContent = `0 / ${stageLength}m`;
+  $('rings').textContent = ringCount;
+  $('barFill').style.width = energy + '%';
+  $('stageFill').style.width = '0%';
+  updateHeartsUI();
+
+  showBanner(`STAGE ${currentStage} START!`);
+}
+
+// 특정 Z 위치에 링 + 장애물 패턴 생성
+function spawnPatternAtZ(zPos, cfg) {
+  makeGate(zPos);
+  for (let i = 0; i < cfg.obsCount; i++) {
+    makeObstacle(zPos - cfg.spawnGap * 0.45 - i * 4, currentStage);
+  }
+}
+
+function startNewGame() {
+  $('message').style.display = 'none';
+  $('pauseModal').style.display = 'none';
+  paused = false;
+  over = false;
+  running = true;
+  setupStage(1, true);
+  sound.startBgm();
+}
+
+function startNextStage() {
+  $('message').style.display = 'none';
+  paused = false;
+  over = false;
+  running = true;
+  setupStage(currentStage + 1, false);
+}
+
+// 스테이지 클리어 처리
+function completeStage() {
+  running = false;
+  sound.playClear();
+  best = Math.max(best, Math.floor(totalDistance));
+  localStorage.setItem('droneRunBest', best);
+  $('best').textContent = best + 'm';
+
+  const nextCfg = getStageConfig(currentStage + 1);
+  $('message').innerHTML = `
+    <h1>STAGE ${currentStage} CLEAR!</h1>
+    <p>축하합니다! 도착 게이트를 무사히 통과했습니다.<br>
+    누적 비행 거리: <b>${Math.floor(totalDistance)}m</b> &nbsp;|&nbsp; 통과 링: <b>${ringCount}개</b></p>
+    <p style="background:#0d1d40; padding:12px; border-radius:12px; font-size:13px; color:#71edff;">
+      다음 구역: <b>STAGE ${currentStage + 1} (${nextCfg.name})</b><br>
+      목표 거리: <b>${nextCfg.length}m</b> (난이도 상승!)
+    </p>
+    <button id="nextStageBtn" style="width:100%">다음 스테이지 출발 →</button>
+  `;
+  $('message').style.display = 'block';
+  $('nextStageBtn').onclick = startNextStage;
+}
+
+// 게임 오버 처리
+function endGame(reason = '드론이 파괴되었습니다!') {
+  running = false;
+  over = true;
+  sound.stopBgm();
+  best = Math.max(best, Math.floor(totalDistance));
+  localStorage.setItem('droneRunBest', best);
+  $('best').textContent = best + 'm';
+
+  $('message').innerHTML = `
+    <h1 style="color:#ff4b6e; text-shadow:0 0 20px #ff2a6d;">비행 종료!</h1>
+    <p>${reason}<br>
+    도달 스테이지: <b>STAGE ${currentStage}</b><br>
+    총 비행 거리: <b>${Math.floor(totalDistance)}m</b> &nbsp;|&nbsp; 통과 링: <b>${ringCount}개</b><br>
+    최고 기록: <b>${best}m</b></p>
+    <button id="restartBtn" style="width:100%">처음부터 다시 비행하기</button>
+  `;
+  $('message').style.display = 'block';
+  $('restartBtn').onclick = startNewGame;
+}
+
+/* ==========================================================================
+   7. ESC 일시정지 및 설정 메뉴 컨트롤
+   ========================================================================== */
+function togglePause() {
+  if (!running && !paused) return; // 메인 화면이나 결과 화면에서는 동작 안 함
+  paused = !paused;
+  if (paused) {
+    $('pauseTitle').textContent = '일시정지';
+    $('pauseMainView').style.display = 'flex';
+    $('settingsView').style.display = 'none';
+    $('pauseModal').style.display = 'block';
+  } else {
+    $('pauseModal').style.display = 'none';
+  }
+}
+
+$('escBtn').onclick = togglePause;
+$('resumeBtn').onclick = () => { paused = false; $('pauseModal').style.display = 'none'; };
+$('restartFromPauseBtn').onclick = () => startNewGame();
+
+$('openSettingsBtn').onclick = () => {
+  $('pauseTitle').textContent = '사운드 설정';
+  $('pauseMainView').style.display = 'none';
+  $('settingsView').style.display = 'block';
+};
+
+$('backToPauseBtn').onclick = () => {
+  $('pauseTitle').textContent = '일시정지';
+  $('settingsView').style.display = 'none';
+  $('pauseMainView').style.display = 'flex';
+};
+
+$('quitBtn').onclick = () => {
+  paused = false;
+  running = false;
+  over = false;
+  sound.stopBgm();
+  $('pauseModal').style.display = 'none';
+  clearEntities();
+  drone.position.set(0, 0, 0);
+  drone.visible = true;
+
+  $('message').innerHTML = `
+    <h1>DRONE RUN</h1>
+    <p>게임이 종료되어 메인 화면으로 돌아왔습니다.<br>언제든 다시 비행을 시작할 수 있습니다!</p>
+    <button id="start" style="width:100%">비행 시작</button>
+  `;
+  $('message').style.display = 'block';
+  $('start').onclick = startNewGame;
+};
+
+// 설정 UI 이벤트 바인딩
+$('bgmToggle').onchange = e => {
+  sound.bgmEnabled = e.target.checked;
+  if (sound.bgmEnabled && running) sound.startBgm();
+};
+$('sfxToggle').onchange = e => {
+  sound.sfxEnabled = e.target.checked;
+};
+$('volSlider').oninput = e => {
+  const val = Number(e.target.value);
+  sound.masterVolume = val / 100;
+  $('volLabel').textContent = val + '%';
+};
+
+$('start').onclick = startNewGame;
+
+addEventListener('keydown', e => {
+  if (e.code === 'Escape') {
+    e.preventDefault();
+    togglePause();
+    return;
+  }
+  keys[e.code] = true;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+    e.preventDefault();
+  }
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ==========================================================================
+   8. 메인 애니메이션 및 물리 루프
+   ========================================================================== */
+function hitSphere(a, b, r) {
+  return a.distanceTo(b) < r;
+}
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.04);
+
+  if (running && !paused) {
+    const cfg = getStageConfig(currentStage);
+
+    // 부스트 및 에너지 계산
+    boost = !!keys.Space && energy > 1;
+    if (boost) energy = Math.max(0, energy - 36 * dt);
+    else energy = Math.min(100, energy + 14 * dt);
+
+    const currentSpeed = cfg.baseSpeed + (boost ? 0.28 : 0);
+    const moveStep = currentSpeed * 30 * dt;
+
+    // 드론 상하좌우 이동
+    const dx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+    const dy = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
+
+    drone.position.x = THREE.MathUtils.clamp(drone.position.x + dx * 10 * dt, -12.5, 12.5);
+    drone.position.y = THREE.MathUtils.clamp(drone.position.y + dy * 8.5 * dt, -4.8, 5.5);
+    drone.rotation.z = THREE.MathUtils.lerp(drone.rotation.z, -dx * 0.3, 0.14);
+    drone.rotation.x = THREE.MathUtils.lerp(drone.rotation.x, dy * 0.16, 0.12);
+
+    rotors.forEach(p => { p.rotation.y += dt * (boost ? 55 : 35); });
+    drone.position.y += Math.sin(performance.now() * 0.005) * 0.002;
+
+    // 피격 무적 시간 깜빡임 처리
+    if (invulnTimer > 0) {
+      invulnTimer -= dt;
+      drone.visible = Math.floor(invulnTimer * 16) % 2 === 0;
+      if (invulnTimer <= 0) drone.visible = true;
+    }
+
+    // 거리 갱신
+    stageDistance += moveStep;
+    totalDistance += moveStep;
+
+    $('distance').textContent = `${Math.min(stageLength, Math.floor(stageDistance))} / ${stageLength}m`;
+    $('rings').textContent = ringCount;
+    $('barFill').style.width = energy + '%';
+    $('stageFill').style.width = Math.min(100, (stageDistance / stageLength) * 100) + '%';
+
+    // 1) 전방 오브젝트 동적 생성 (도착 게이트 전까지만 생성)
+    const lookAheadDist = stageDistance + 170;
+    while (nextSpawnDist < lookAheadDist && nextSpawnDist < stageLength - 22) {
+      const spawnZ = -(nextSpawnDist - stageDistance);
+      spawnPatternAtZ(spawnZ, cfg);
+      nextSpawnDist += cfg.spawnGap;
+    }
+
+    // 2) 스테이지당 하트 아이템 2개 확정 생성
+    while (stageHeartsSpawned < 2 && lookAheadDist >= heartSpawnDistMarks[stageHeartsSpawned]) {
+      const spawnZ = -(heartSpawnDistMarks[stageHeartsSpawned] - stageDistance);
+      makeHeartItem(spawnZ);
+      stageHeartsSpawned++;
+    }
+
+    // 3) 도착 지점(GOAL) 대형 게이트 생성
+    if (!goalSpawned && lookAheadDist >= stageLength) {
+      const goalZ = -(stageLength - stageDistance);
+      makeArchGate(goalZ, 'GOAL');
+      goalSpawned = true;
+    }
+
+    // 벽면 네온 스트립 스크롤 효과
+    wallStrips.forEach(s => {
+      s.position.z += moveStep;
+      if (s.position.z > 10) s.position.z -= 260;
+    });
+
+    // 출발/도착 아치 이동 및 통과 판정
+    for (let i = archGates.length - 1; i >= 0; i--) {
+      const a = archGates[i];
+      a.position.z += moveStep;
+      if (a.userData.type === 'GOAL' && a.position.z >= 0) {
+        completeStage();
+        break;
+      }
+      if (a.position.z > 15) {
+        scene.remove(a);
+        archGates.splice(i, 1);
+      }
+    }
+
+    // 장애물 이동 및 충돌 판정 (하트 1개 감소)
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const o = obstacles[i];
+      o.position.z += moveStep;
+      o.rotation.x += o.userData.spin;
+      o.rotation.y += 0.015;
+
+      // 좌우 움직이는 장애물 처리
+      if (o.userData.moveSpeed !== 0) {
+        o.position.x += o.userData.moveSpeed * dt;
+        if (Math.abs(o.position.x) > 11.5) o.userData.moveSpeed *= -1;
+      }
+
+      if (!o.userData.hit && hitSphere(drone.position, o.position, 1.45)) {
+        o.userData.hit = true;
+        if (invulnTimer <= 0) {
+          lives--;
+          updateHeartsUI();
+          sound.playHit();
+          triggerHitFlash();
+
+          if (lives <= 0) {
+            endGame('장애물과 충돌하여 모든 하트를 잃었습니다!');
+            break;
+          } else {
+            invulnTimer = 1.4; // 1.4초간 연속 피격 방지 무적
+            showBanner(`⚠️ 충돌! 남은 하트 ${lives}개`, '#ff4b6e');
+          }
+        }
+      }
+
+      if (o.position.z > 6) {
+        scene.remove(o);
+        obstacles.splice(i, 1);
+      }
+    }
+
+    // 통과 링 이동 및 획득 판정
+    for (let i = gates.length - 1; i >= 0; i--) {
+      const g = gates[i];
+      g.position.z += moveStep;
+      g.rotation.z += dt * 0.6;
+
+      if (!g.userData.passed && Math.abs(g.position.z - drone.position.z) < 1.2) {
+        if (hitSphere(drone.position, g.position, 1.75)) {
+          g.userData.passed = true;
+          ringCount++;
+          energy = Math.min(100, energy + 15); // 링 통과 시 부스트 에너지 보너스
+          sound.playRing();
+          g.visible = false;
+        }
+      }
+
+      if (g.position.z > 6) {
+        scene.remove(g);
+        gates.splice(i, 1);
+      }
+    }
+
+    // 하트 아이템 이동 및 획득 판정
+    for (let i = heartItems.length - 1; i >= 0; i--) {
+      const h = heartItems[i];
+      h.position.z += moveStep;
+      h.rotation.y += dt * 2.5;
+
+      if (!h.userData.collected && hitSphere(drone.position, h.position, 1.65)) {
+        h.userData.collected = true;
+        sound.playHeart();
+        if (lives < MAX_LIVES) {
+          lives++;
+          updateHeartsUI();
+          showBanner('❤️ 하트 회복! (+1 LIFE)', '#ff6b9d');
+        } else {
+          energy = 100;
+          showBanner('❤️ 최대 체력! 에너지 100% 충전', '#ff6b9d');
+        }
+        scene.remove(h);
+        heartItems.splice(i, 1);
+        continue;
+      }
+
+      if (h.position.z > 6) {
+        scene.remove(h);
+        heartItems.splice(i, 1);
+      }
+    }
+  }
+
+  // 카메라 팔로우 및 렌더링
+  camera.position.x = THREE.MathUtils.lerp(camera.position.x, drone.position.x * 0.25, 0.05);
+  camera.position.y = THREE.MathUtils.lerp(camera.position.y, 4 + drone.position.y * 0.2, 0.05);
+  camera.lookAt(drone.position.x * 0.15, drone.position.y * 0.2, -14);
+  stars.rotation.y += 0.00012;
+  renderer.render(scene, camera);
+}
+
+animate();
 </script>
 </body>
 </html>
